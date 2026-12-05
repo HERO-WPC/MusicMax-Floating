@@ -2,6 +2,9 @@
 
 Newest first. Versions 3.6.1 to 3.6.3 shipped together as 3.6.3.
 
+## Unreleased
+- License: PolyForm Noncommercial 1.0.0 (was MIT). Free for non-commercial use with credit; making money from it needs a paid license. Added CONTRIBUTING.md.
+
 ## 3.7.0
 - No lyrics found: "Search Genius & NetEase" is now the main button (in the big view and the pop-out), with a line on why; "Search manually" moves to second place. Only while those sources are off.
 - Welcome page: a recommended switch for Genius & NetEase (asks the browser right there), a "Pop the lyrics out" section with a picture, and P in the shortcuts.

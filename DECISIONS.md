@@ -2,6 +2,12 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## License: PolyForm Noncommercial + paid commercial license
+PolyForm Noncommercial 1.0.0 instead of MIT. Anyone may use, fork and change it with credit; making money from it needs a paid license from the owner. Contributors agree (CONTRIBUTING.md) that their code can be licensed commercially too.
+Why: the owner's rule for all their projects: no one makes money from their code without them.
+Rejected: MIT (lets anyone sell it), GPL-3.0 (allows selling as long as the source is published).
+Affects: copies taken while it was MIT stay MIT. The Firefox add-on page has its own license setting to change. Not "open source" by the official definition any more ("source available").
+
 ## Welcome page's pop-out picture is a real screenshot
 `welcome/popout.webp` is cropped from `assets/popout.jpg`: a real song's cover and about 11 lines of its lyrics, shipped in the zip.
 Why: it shows the real window; the README and store screenshots already show the same kind of content. Chosen by the owner, knowing a store reviewer could object.

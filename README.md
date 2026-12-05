@@ -203,7 +203,7 @@ Scroll to the bottom of the lyrics and click **Wrong lyrics?** to pick the right
 No. MusicMax is an independent project and isn't affiliated with or endorsed by Spotify.
 
 **License?**
-[MIT](LICENSE). Use it, learn from it, build on it; just keep the copyright notice.
+Free to use, change and share for non-commercial purposes, with credit: [PolyForm Noncommercial 1.0.0](LICENSE). Making money from it (selling it, or using it in something you sell) needs a paid license: [open an issue](https://github.com/Allouche-Adam/MusicMax/issues) titled "Commercial license". Contributions welcome, see [CONTRIBUTING](CONTRIBUTING.md).
 
 ---
 
