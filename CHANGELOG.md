@@ -3,6 +3,7 @@
 Newest first. Versions 3.6.1 to 3.6.3 shipped together as 3.6.3.
 
 ## Unreleased
+- README: the "Chrome users" badge said "not found"; it now shows a number typed in by hand (98).
 - License: PolyForm Noncommercial 1.0.0 (was MIT). Free for non-commercial use with credit; making money from it needs a paid license. Added CONTRIBUTING.md.
 
 ## 3.7.0

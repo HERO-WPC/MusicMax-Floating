@@ -2,6 +2,12 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## README: Chrome user count is typed in by hand
+The "Chrome users" badge is a static shields.io badge. Update the number from the store dashboard.
+Why: shields.io's live users badge says "not found" for every extension tried (2026-12-22). Its version and rating badges still work, so those stay live.
+Rejected: badgen.net (shows 0 users), leaving a red error on the page.
+Affects: the number goes stale unless updated. The profile README (Allouche-Adam repo) has its own copy of it.
+
 ## License: PolyForm Noncommercial + paid commercial license
 PolyForm Noncommercial 1.0.0 instead of MIT. Anyone may use, fork and change it with credit; making money from it needs a paid license from the owner. Contributors agree (CONTRIBUTING.md) that their code can be licensed commercially too.
 Why: the owner's rule for all their projects: no one makes money from their code without them.
