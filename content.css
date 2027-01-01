@@ -1140,3 +1140,379 @@ html.sgl-view-open.sgl-override [data-testid="lyrics-button"]::after {
   padding: 7px 16px;
   font-size: 13px;
 }
+
+/* ---------- compact floating lyrics (pip.js) ---------- */
+
+.sgl-pip-body {
+  margin: 0;
+  min-width: 0 !important;
+  background: #0b0b0f;
+  color-scheme: dark;
+  overflow: hidden;
+}
+
+.sgl-pip,
+.sgl-pip * {
+  box-sizing: border-box;
+}
+
+.sgl-pip {
+  --sgl-pip-opacity: 0.88;
+  --sgl-pip-scale: 1;
+  --sgl-pip-font: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Noto Sans CJK SC",
+    "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.065), transparent 55%),
+    linear-gradient(160deg, rgba(31, 31, 37, var(--sgl-pip-opacity)), rgba(12, 12, 16, var(--sgl-pip-opacity)));
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  color: #f7f7f8;
+  font-family: var(--sgl-pip-font);
+  transition: background-color 0.2s ease;
+}
+
+.sgl-pip [hidden],
+.sgl-pip[hidden] {
+  display: none !important;
+}
+
+.sgl-pip-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 2px 14px;
+}
+
+.sgl-pip-brand {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  line-height: 1;
+}
+
+.sgl-pip-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.sgl-pip .sgl-icon-btn {
+  width: 28px;
+  height: 28px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.sgl-pip .sgl-icon-btn:hover {
+  color: #fff;
+}
+
+.sgl-pip-track {
+  flex: none;
+  padding: 0 14px 6px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sgl-pip-title {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.sgl-pip-artist {
+  font-size: inherit;
+  opacity: 1;
+}
+
+.sgl-pip-sep {
+  opacity: 0.55;
+}
+
+.sgl-pip .sgl-note {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-width: none;
+  margin: 0 14px 4px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.sgl-pip .sgl-note .sgl-link-btn {
+  font-size: inherit;
+}
+
+.sgl-pip-lyrics {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 2px 14px 4px;
+  scrollbar-width: none;
+}
+
+.sgl-pip-lyrics::-webkit-scrollbar {
+  display: none;
+}
+
+.sgl-pip-window {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: clamp(4px, 1.5vh, 10px);
+  width: 100%;
+  margin: auto 0;
+}
+
+.sgl-pip-line {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.18s ease, background-color 0.18s ease;
+}
+
+.sgl-pip-line:disabled {
+  cursor: default;
+}
+
+.sgl-pip-line:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sgl-pip-line.is-previous,
+.sgl-pip-line.is-next {
+  opacity: 0.48;
+}
+
+.sgl-pip-orig,
+.sgl-pip-trans {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.sgl-pip-line .sgl-pip-orig {
+  font-size: calc(clamp(13px, 2.7vh, 17px) * var(--sgl-pip-scale));
+  font-weight: 600;
+  line-height: 1.28;
+  white-space: pre-wrap;
+}
+
+.sgl-pip-line.is-current .sgl-pip-orig {
+  font-size: calc(clamp(18px, 4.4vh, 25px) * var(--sgl-pip-scale));
+  font-weight: 750;
+  line-height: 1.22;
+}
+
+.sgl-pip-line .sgl-pip-trans {
+  margin-top: 0.18em;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: calc(clamp(11px, 2vh, 14px) * var(--sgl-pip-scale));
+  line-height: 1.3;
+  white-space: pre-wrap;
+}
+
+.sgl-pip-line.is-current .sgl-pip-trans {
+  margin-top: 0.32em;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: calc(clamp(13px, 2.6vh, 16px) * var(--sgl-pip-scale));
+}
+
+.sgl-pip-line .sgl-pip-trans[hidden] {
+  display: none;
+}
+
+.sgl-pip-plain {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: auto 0;
+  text-align: left;
+}
+
+.sgl-pip-plain-line {
+  padding: 4px 0 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sgl-pip-plain-line:last-child {
+  border-bottom: 0;
+}
+
+.sgl-pip-plain-line.is-break {
+  opacity: 0.4;
+}
+
+.sgl-pip-plain-line .sgl-pip-orig {
+  font-size: calc(14px * var(--sgl-pip-scale));
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sgl-pip-plain-line .sgl-pip-trans {
+  margin-top: 0.22em;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: calc(12px * var(--sgl-pip-scale));
+  line-height: 1.35;
+}
+
+.sgl-pip-status {
+  margin: auto;
+  padding: 10px 8px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: clamp(14px, 3vh, 18px);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.sgl-pip-progress {
+  flex: none;
+  height: 3px;
+  margin: 0 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sgl-pip-progress > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.86);
+  transform: scaleX(var(--sgl-pip-progress, 0));
+  transform-origin: left center;
+  transition: transform 0.12s linear;
+}
+
+.sgl-pip-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px 10px;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.sgl-pip-source {
+  min-width: 0;
+  overflow: hidden;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sgl-pip-time {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-height: 250px) {
+  .sgl-pip-head {
+    padding-top: 6px;
+  }
+
+  .sgl-pip-track {
+    padding-bottom: 2px;
+  }
+
+  .sgl-pip-line.is-previous .sgl-pip-trans,
+  .sgl-pip-line.is-next .sgl-pip-trans {
+    display: none;
+  }
+
+  .sgl-pip-lyrics {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .sgl-pip-foot {
+    padding-top: 4px;
+    padding-bottom: 6px;
+  }
+}
+
+@media (max-height: 190px) {
+  .sgl-pip-track {
+    display: none;
+  }
+
+  .sgl-pip .sgl-pip-line.is-previous,
+  .sgl-pip .sgl-pip-line.is-next {
+    display: none;
+  }
+
+  .sgl-pip .sgl-pip-line.is-current .sgl-pip-orig {
+    font-size: calc(clamp(16px, 5vh, 21px) * var(--sgl-pip-scale));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sgl-pip,
+  .sgl-pip-line,
+  .sgl-pip-progress > i {
+    transition: none;
+  }
+}
+
+/* Short page-level message (unsupported PiP, failed pop-out). */
+.sgl-flash {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 2147483002;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(20, 20, 24, 0.96);
+  color: #fff;
+  font: 600 13px/1.4 SpotifyMixUI, "Helvetica Neue", helvetica, arial, sans-serif;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.sgl-flash.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sgl-flash {
+    transition: none;
+  }
+}

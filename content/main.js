@@ -39,7 +39,7 @@
     onWrongLyrics: () => openPicker(),
     onShare: (ln, e) => shareLine(ln, e),
     onSearchManually: () => openPicker(),
-    onPopOut: () => popOut(),
+    onPopOut: () => togglePip(),
     onAllowExtras: allowExtras,
   });
   const card = SGL.createCard({
@@ -62,13 +62,17 @@
   const pip = SGL.createPip({
     onSeek: seek,
     onAllowExtras: allowExtras,
+    onSettings: () => SGL.send({ type: "openPopup" }),
+    onReturn: () => {
+      pip.close();
+      window.focus();
+    },
     onOpen: (w) => {
       render();
       let n = 0;
       pipTimer = w.setInterval(
         guard("pip", () => {
           if (!on()) return;
-          pip.syncControls();
           if (!document.hidden) return; // this tab's own timers are running normally
           if (++n % 5 === 0) tick();
           syncNow();
@@ -83,7 +87,7 @@
   });
   // Pop-out button in the player bar, next to Spotify's mic: there whether or not the
   // song's lyrics are ours. Spotify re-renders the bar, so it's put back when it goes.
-  const barBtn = SGL.iconButton("popout", "Pop out lyrics (P)", () => (pip.isOpen() ? pip.close() : popOut()));
+  const barBtn = SGL.iconButton("popout", "Floating lyrics (P)", () => togglePip());
   barBtn.classList.add("sgl-bar-btn");
   function placeBarButton() {
     const mic = spotify.micButton();
@@ -91,12 +95,26 @@
     if (barBtn.nextElementSibling !== mic) mic.before(barBtn);
     barBtn.classList.toggle("is-on", pip.isOpen());
   }
-  async function popOut() {
-    if (!on() || !pip.supported) return;
+  let openingPip = false;
+  async function togglePip() {
+    if (!on()) return;
+    if (!pip.supported) {
+      SGL.flash("Floating lyrics need Chromium's Document Picture-in-Picture. Update Edge or Chrome.");
+      return;
+    }
+    if (pip.isOpen()) {
+      pip.close();
+      return;
+    }
+    if (openingPip) return;
+    openingPip = true;
     try {
       await pip.open();
     } catch (err) {
       log.warn("pip", `pop-out refused: ${err.message}`);
+      SGL.flash(`Couldn't open floating lyrics: ${err.message}`);
+    } finally {
+      openingPip = false;
     }
   }
   const ambient = SGL.createAmbient();
@@ -110,7 +128,17 @@
   const spLyrics = SGL.createSpotifyLyrics({
     getExtras: async (texts, onNote) => {
       const track = current;
-      return track && (await computeExtras(track, texts, { kind: "spotify", stale: () => track !== current, onNote }));
+      return (
+        track &&
+        (await computeExtras(track, texts, {
+          kind: "spotify",
+          stale: () => track !== current,
+          onNote: (note) => {
+            onNote?.(note);
+            showNote(note);
+          },
+        }))
+      );
     },
     // LRCLIB's synced lyrics for the song give each Spotify line its timing.
     getTiming: () => (current?.result?.status === "found" && current.result.synced ? current.result.lines : null),
@@ -143,7 +171,7 @@
   const fallbackNotice = () => (S.alwaysOurs && !current?.missing && FALLBACK_NOTICES[current?.result?.status]) || null;
   const trackMsg = (t) => ({ title: t.title, artists: t.artists, duration: t.duration, cover: t.cover });
   const label = (t) => `"${t.artists.join(", ")} - ${t.title}"`;
-  const lists = () => [view.isOpen() && view.list, card.isPlaced() && card.list, pip.isOpen() && pip.list].filter(Boolean);
+  const lists = () => [view.isOpen() && view.list, card.isPlaced() && card.list].filter(Boolean);
 
   // ---------- theme & settings ----------
 
@@ -154,7 +182,6 @@
       node.style.setProperty("--sgl-bg", bg);
       node.style.setProperty("--sgl-tint", tint);
     }
-    pip.setTheme({ bg, tint });
     sparkles.setColor(theme?.bg);
   }
   applyTheme(null);
@@ -168,8 +195,6 @@
     html.style.setProperty("--sgl-text-scale", opts.scale);
     view.list.setOptions(opts);
     card.list.setOptions(opts);
-    pip.list.setOptions(opts);
-    pip.setAmbient(S.background === "cover");
     ambient.setOptions({ glows: on() && S.ambient, pulse: S.pulse, strength: S.glow / 100 });
     sparkles.setOptions({ stars: on() && S.secretStars, cursor: on() && S.secretCursor });
     hideSpotifyLyrics();
@@ -321,7 +346,7 @@
     if (!track || !(hasLyrics() || (pip.isOpen() && found())) || (!S.romanize && !S.translate)) {
       view.list.setExtras({});
       card.list.setExtras({});
-      pip.list.setExtras({});
+      pip.setExtras({});
       return;
     }
     const data = view.list.data;
@@ -333,7 +358,7 @@
     if (!res || stale()) return;
     view.list.setExtras(res);
     card.list.setExtras(res);
-    pip.list.setExtras(res);
+    pip.setExtras(res);
     if (res.note?.button) res.note.onClick = () => updateExtras(); // a click: Chrome allows the download
     showNote(res.note);
   }
@@ -490,7 +515,8 @@
         mirrored = key;
         pip.showSpotifyLines(texts, (i) => spLyrics.pressLine(i));
       }
-      pip.list.setActive(active, null);
+      pip.setMirrorExtras(spLyrics.extras());
+      pip.setActive(active);
     } else if (spotify.micButton()?.disabled === false && !found()) {
       pip.setStatus("Spotify has lyrics for this song. Open them in Spotify to see them here.");
     }
@@ -500,6 +526,9 @@
     const jumped = clock.update(spotify.positionText());
     const pos = clock.position() + sync.LEAD;
     const paused = clock.isStalled();
+    if (pip.isOpen()) {
+      pip.setProgress({ position: pos, duration: current?.duration || spotify.duration() || 0 });
+    }
     if (spLyrics.isActive() && !covered()) spLyrics.sync(S, { pos, paused, jumped: jumped || force, follow: pip.isOpen() });
     mirrorSpotifyLyrics();
     const r = current?.result;
@@ -511,6 +540,7 @@
       list.setActive(idx, pos);
       if (force || jumped || (wasPaused && !paused)) list.resync(pos);
     }
+    if (pip.isOpen()) pip.setActive(idx);
     wasPaused = paused;
 
     // A new line is being sung: pulse the ambient light (not for instrumental breaks).
@@ -811,7 +841,7 @@
           mic.click();
         }
       } else if (key === "f" && view.isOpen()) view.toggleFullscreen();
-      else if (key === "p" && pip.supported) popOut();
+      else if (key === "p") togglePip();
       else return;
       e.preventDefault();
       e.stopPropagation();

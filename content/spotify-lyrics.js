@@ -255,6 +255,8 @@
       isActive: () => !!container,
       // Spotify's lines on the page and the one being sung, for the pop-out.
       snapshot: () => ({ texts, active }),
+      // The latest translation (and note) for those lines, for the pop-out.
+      extras: () => extras,
       pressLine: (i) => lines[i]?.click(), // Spotify jumps the song to that line
       reset: () => detach(), // MusicMax turned off: take everything back out
     };

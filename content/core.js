@@ -23,10 +23,7 @@
     close: "M2.47 2.47a.75.75 0 0 1 1.06 0L8 6.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L9.06 8l4.47 4.47a.75.75 0 1 1-1.06 1.06L8 9.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L6.94 8 2.47 3.53a.75.75 0 0 1 0-1.06z",
     gear: "M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 .5l.35 1.6c.45.13.88.31 1.28.54l1.38-.88 1.41 1.41-.88 1.38c.23.4.41.83.54 1.28L15.5 7v2l-1.6.35c-.13.45-.31.88-.54 1.28l.88 1.38-1.41 1.41-1.38-.88c-.4.23-.83.41-1.28.54L9 15.5H7l-.35-1.6a5.4 5.4 0 0 1-1.28-.54l-1.38.88-1.41-1.41.88-1.38a5.4 5.4 0 0 1-.54-1.28L.5 9V7l1.6-.35c.13-.45.31-.88.54-1.28l-.88-1.38 1.41-1.41 1.38.88c.4-.23.83-.41 1.28-.54L7 .5h2z",
     popout: "M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 .75.75v4.5h-1.5V3.5h-11v9h4.5V14H1.75a.75.75 0 0 1-.75-.75V2.75zM8.5 9.25a.75.75 0 0 1 .75-.75h5a.75.75 0 0 1 .75.75v4a.75.75 0 0 1-.75.75h-5a.75.75 0 0 1-.75-.75v-4z",
-    play: "M3 1.7a.7.7 0 0 1 1.05-.6l10.6 6.3a.7.7 0 0 1 0 1.2L4.05 14.9A.7.7 0 0 1 3 14.3V1.7z",
-    pause: "M3 1.75A.75.75 0 0 1 3.75 1h2.5a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5A.75.75 0 0 1 3 14.25V1.75zm6 0A.75.75 0 0 1 9.75 1h2.5a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1-.75-.75V1.75z",
-    prev: "M3.3 1a.7.7 0 0 1 .7.7v5.15l9.95-5.744a.7.7 0 0 1 1.05.606v12.575a.7.7 0 0 1-1.05.607L4 9.149V14.3a.7.7 0 0 1-.7.7H1.7a.7.7 0 0 1-.7-.7V1.7a.7.7 0 0 1 .7-.7h1.6z",
-    next: "M12.7 1a.7.7 0 0 0-.7.7v5.15L2.05 1.107A.7.7 0 0 0 1 1.712v12.575a.7.7 0 0 0 1.05.607L12 9.149V14.3a.7.7 0 0 0 .7.7h1.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-1.6z",
+    return: "M7.25 2.5 2 7.75l5.25 5.25 1.06-1.06-3.44-3.44H14V7H4.87l3.44-3.44L7.25 2.5z",
   };
 
   SGL.iconButton = (name, label, onClick) => {
@@ -117,6 +114,24 @@
         invalidated: m.includes("context invalidated"),
       };
     }
+  };
+
+  // A short message on the Spotify page for cases where there's no panel to put it in
+  // (for example, a browser without Document Picture-in-Picture).
+  let flashNode = null;
+  let flashTimer = 0;
+  SGL.flash = (message) => {
+    if (!message) return;
+    if (!flashNode?.isConnected) {
+      flashNode = SGL.el("div", "sgl-flash");
+      flashNode.setAttribute("role", "status");
+      flashNode.setAttribute("aria-live", "polite");
+      document.body.append(flashNode);
+    }
+    flashNode.textContent = message;
+    flashNode.classList.add("is-on");
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => flashNode?.classList.remove("is-on"), 5000);
   };
 
   // ---------- logging ----------
