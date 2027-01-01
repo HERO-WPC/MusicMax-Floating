@@ -115,14 +115,18 @@ position still overlaps a monitor, the position. Delete the file to reset to 420
     border_size = 0,
     no_shadow = true,
     no_blur = true,
+    pin = true,
   })
   ```
 
   `border_size` removes the 2px frame (the old `noborder` field is not available in 0.57),
   `no_shadow` removes the drop shadow and `no_blur` keeps the transparent area from being
-  frosted. Reload the compositor config after adding it. The repository does not edit user
+  frosted. `pin = true` pins the floating window to all workspaces, so it remains visible
+  after switching workspaces; remove that line to keep it on the active workspace only.
+  Reload the compositor config after adding the rule. The repository does not edit user
   compositor configs; without the rule, decorations drawn outside the webview remain
-  visible. Other compositors need equivalent decoration-disabled window rules.
+  visible. Other compositors need equivalent decoration-disabled and all-workspace window
+  rules.
 
 ## Settings
 
@@ -142,8 +146,9 @@ rows from `content/lyrics-state.js`.
 - No mouse click-through: lyrics are clickable to seek.
 - Minimal mode has no in-window settings/close buttons; use the extension's toolbar popup
   and P/Esc. The browser fallback is not a minimal transparent window.
-- The repository does not install compositor window rules; borderless/shadowless output on
-  Hyprland requires the rule documented above.
+- The repository does not install compositor window rules; borderless/shadowless output and
+  staying visible after a workspace switch on Hyprland both require the rule documented
+  above (`pin = true` for the latter).
 - No Windows/macOS installer yet, and no Firefox host manifest yet.
 - The translator API still needs browser user activation for an initial language-pack
   download. A click inside the native window is not a browser activation; clicks in the

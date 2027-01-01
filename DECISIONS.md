@@ -2,6 +2,22 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## Staying visible on every workspace is a compositor window rule
+The documented Hyprland class rule now includes `pin = true`. This pins the native floating
+window to all workspaces; the current KoolDots rule was given the same field, and new
+native windows opened with it report `pinned: true`. Users who want the lyrics only on the
+active workspace remove that field. The Tauri `alwaysOnTop` flag only affects stacking
+within the current workspace; Hyprland's pin is a compositor rule applied to the floating
+window at creation.
+Why: switching workspaces hid the native window even though it stayed above tiled windows
+in its own workspace. The extension cannot control this through its state or lyric APIs,
+and the project already requires a class-matched Hyprland rule for decorations.
+Rejected: relying on `alwaysOnTop` alone; calling Hyprland's IPC from the native host or
+extension; claiming the browser fallback can be pinned the same way.
+Affects: `README.md`, `native/README.md`, `docs/browser-check.md`; the local KoolDots
+`user_window_rules.lua` rule was updated. Other compositors need their own all-workspace
+window rule.
+
 ## A native cold start gets enough time to become ready
 The Native Messaging bridge waits 20 s for the host's `ready` message instead of 5 s. The
 Tauri/WebKitGTK host's first launch can take several seconds (7.6 s measured, warm launches

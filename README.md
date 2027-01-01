@@ -77,10 +77,12 @@ npm run native:install
 >   border_size = 0,
 >   no_shadow = true,
 >   no_blur = true,
+>   pin = true, -- 切换工作区后仍显示；不需要可删掉
 > })
 > ```
 >
-> 本仓库不会自动改你的合成器配置。其他合成器需要关闭对应的窗口装饰。
+> `pin = true` 把悬浮歌词固定到所有工作区，切换工作区后仍然显示。本仓库不会自动改你的
+> 合成器配置；其他合成器需要关闭对应的窗口装饰，并自行设置所有工作区显示规则。
 
 默认 host 清单按当前仓库路径计算 unpacked 扩展 ID。商店或换目录解压的扩展需要显式传入 ID：
 
@@ -126,7 +128,7 @@ npm run native:install -- --extension-id <扩展 ID>
 - 手动调整后的窗口大小和位置保存在 `~/.config/com.musicmax.floating/window.json`（Linux）；删除该文件即可恢复到默认的 420×280。
 - 旧版扩展没有 `nativeMessaging` 权限。安装原生 host 后，必须在浏览器扩展页点击“重新加载”，并刷新 Spotify 标签页。
 
-**原生窗口的限制：** 当前在 Linux + Edge/Chrome + Hyprland/X11 上验证。Hyprland 会把浮动窗口放在平铺窗口之上，但聚焦的全屏窗口或另一个浮动窗口仍可能盖住它；这是合成器的策略。没有鼠标穿透。在 Hyprland 下要完全去掉合成器的边框、阴影和背景模糊，需要上面那条窗口规则；否则这些装饰会出现在透明内容之外。翻译首次下载语言包仍需要浏览器用户激活，在原生窗口里的点击不算浏览器激活；在 Spotify 页面或弹窗里的点击可以完成下载。
+**原生窗口的限制：** 当前在 Linux + Edge/Chrome + Hyprland/X11 上验证。Hyprland 会把浮动窗口放在平铺窗口之上，但聚焦的全屏窗口或另一个浮动窗口仍可能盖住它；这是合成器的策略。没有鼠标穿透。在 Hyprland 下要完全去掉合成器的边框、阴影和背景模糊，需要上面那条窗口规则；否则这些装饰会出现在透明内容之外。窗口规则里的 `pin = true` 才会让它在切换工作区后继续显示。翻译首次下载语言包仍需要浏览器用户激活，在原生窗口里的点击不算浏览器激活；在 Spotify 页面或弹窗里的点击可以完成下载。
 
 **浏览器回退的已知限制：** Document PiP 仍由浏览器绘制，以下限制不会消失：
 
@@ -147,7 +149,7 @@ npm run native:install -- --extension-id <扩展 ID>
 ## 测试
 
 ```sh
-npm test             # Node 单元与回归测试（Node 22+），当前 122 项
+npm test             # Node 单元与回归测试（Node 22+），当前 123 项
 npm run test:live    # 真实查询 LRCLIB、Genius、NetEase
 npm run e2e:login    # 首次登录 Spotify 测试 profile（Brave；可用 MUSICMAX_BROWSER 指向其他浏览器）
 npm run e2e:play -- <track>

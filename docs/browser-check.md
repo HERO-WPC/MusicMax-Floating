@@ -116,6 +116,17 @@ Additional checks after the minimal-overlay change (same day):
   rejected as unknown and is not used.
 - `npm test` still reported **123 passed, 0 failed**.
 
+### Keeping the native window across workspaces
+
+- Added `pin = true` to the same `Musicmax-floating` rule and reloaded Hyprland: `hyprctl
+  reload` returned `ok` and `hyprctl configerrors` was empty.
+- The existing native window was pinned with the Hyprland `pin` dispatcher; `hyprctl clients`
+  then reported `pinned: true`.
+- A fresh host process launched with a temporary `XDG_CONFIG_HOME` opened a second
+  `Musicmax-floating` window; it also reported `pinned: true`, confirming the rule applies to
+  new windows as well as the manually pinned one.
+- No extension or native code changed for this behavior.
+
 <p align="center"><img src="native-minimal.png" alt="MusicMax minimal transparent native window" width="420"></p>
 
 ### Edge 158, headed on Hyprland 0.57.2

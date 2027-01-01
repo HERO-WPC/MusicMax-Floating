@@ -33,6 +33,8 @@ MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的�
 - 修复原生悬浮窗冷启动稍慢时只打开浏览器悬浮窗的问题：host 首次启动实测约 7.6 秒，
   原来 5 秒的等待会在窗口就绪前断开连接。现在最多等待 20 秒；若仍超时，页面会提示再按一次
   P 打开浏览器悬浮窗。
+- Hyprland 推荐窗口规则加入 `pin = true`，原生悬浮窗切换工作区后仍保持显示；不需要时
+  删掉该字段即可。当前 KoolDots 配置和文档已同步。
 - Hyprland 0.57 会在窗口外侧画自己的 2px 边框、阴影和背景模糊，仅靠网页 CSS 无法
   去掉。要得到真正只剩歌词的窗口，需要给 `Musicmax-floating` 加一条窗口规则
   （`border_size = 0`、`no_shadow = true`、`no_blur = true`）；仓库不会自动改用户的
