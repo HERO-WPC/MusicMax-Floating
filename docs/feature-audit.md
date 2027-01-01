@@ -51,4 +51,5 @@ older install cannot fail startup. A reset action restores the defaults.
 
 The 0.1 check was carried out in Edge 158 on Arch/Hyprland; results and remaining
 Spotify-login checks are in [browser-check.md](browser-check.md). The Node suite passes with
-106 tests.
+109 tests. The extension UI is Simplified Chinese; source ids stay in English internally and
+are mapped to display labels (NetEase → 网易云音乐).

@@ -2,23 +2,20 @@
 
 Newest first. Versions 3.6.1 to 3.6.3 shipped together as 3.6.3.
 
-MusicMax Floating 0.1.0 is a simplified fork of upstream MusicMax 3.7.0 at commit
-`b254faa`. The upstream history follows the fork entry for credit and traceability.
+MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的精简分支。
+上游历史保留在下方，用于署名和追溯。
 
 ## 0.1.0 — 2027-01-02
-- Rebuilt the Document Picture-in-Picture window as a compact dark lyric view: previous,
-  current and next line, current translation, source, elapsed/total time and a progress
-  bar. The window only renders state calculated by the content script.
-- Added settings for floating-window opacity, text size and previous/next visibility, plus
-  a reset-to-defaults action.
-- Removed ambient light, karaoke fill, romanization, sparkle effects, lyric image sharing,
-  fullscreen lyrics and the “Always use MusicMax lyrics” override, with their modules,
-  settings, styles, message handlers and tests.
-- Kept LRCLIB, optional Genius and NetEase, manual “Wrong lyrics?” selection, cache,
-  playback timing, translation and the in-page view/card for songs Spotify does not cover.
-- Added `content/pip-state.js` and Node regression coverage for the floating-window slice,
-  clock, progress and lifecycle/manifest guards.
-- Edge 158 load and PiP checks are recorded in `docs/browser-check.md`.
+- 重做 Document Picture-in-Picture 悬浮窗：紧凑深色歌词视图，显示上一句、当前句、下一句、
+  当前句译文、来源、已播放/总时长和进度条；窗口只渲染内容脚本算好的状态。
+- 新增悬浮窗背景不透明度、字号、显示前后句设置，以及“恢复默认设置”。
+- 界面汉化为简体中文；设置、弹窗、欢迎页、歌词视图、手动搜索、错误提示和悬浮窗全部使用中文。
+- 移除环境光、卡拉 OK 填充、罗马音、星光特效、歌词图片分享、全屏歌词和“始终使用 MusicMax 歌词”，
+  以及对应的模块、设置、样式、消息处理和测试。
+- 保留 LRCLIB、可选的 Genius 和网易云音乐、手动“歌词不对？”选择、缓存、播放同步、翻译，
+  以及 Spotify 没有歌词时使用的页面歌词视图和侧栏卡片。
+- 新增 `content/pip-state.js` 和 Node 回归测试，覆盖浮窗窗口切片、时钟、进度以及生命周期/清单约束。
+- Node 测试 109 项通过；Edge 158 加载和浮动窗口检查记录在 `docs/browser-check.md`。
 
 ## Upstream MusicMax history
 

@@ -14,7 +14,7 @@ Date: 2027-01-02
 
 ### Node suite and packaging
 
-- `npm test`: **106 passed, 0 failed**.
+- `npm test`: **109 passed, 0 failed**.
 - `npm run package`: 39 files per archive; Chromium 77.8 KB, Firefox 77.9 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
@@ -24,17 +24,19 @@ Date: 2027-01-02
 The unpacked extension was loaded with `--load-extension` in a fresh profile.
 
 - Background service worker started.
-- Toolbar popup loaded and showed `v0.1.0`.
+- Toolbar popup loaded and showed `v0.1.0`; its title, settings labels and control text were
+  Simplified Chinese.
 - Popup settings rows were exactly: `translate`, `translateTo`, `extraSources`,
   `pipOpacity`, `pipFontSize`, `pipShowNeighbors`, `shortcuts`.
 - Removed rows (`alwaysOurs`, `karaoke`, `ambient`, etc.) were absent; the reset button was
   present; the popup's background `stats` message answered.
-- Welcome page loaded with the new heading and no old Always-use switch or pop-up picture.
+- Welcome page loaded with the Chinese heading and no old Always-use switch or pop-up
+  picture.
 - On `https://open.spotify.com/` (through a local HTTP proxy), the content-script world
   loaded with `SGL.spotify`, `SGL.createPip` and `SGL.pipState`; the page exposed
   `Document Picture-in-Picture`.
 - Pressing <kbd>P</kbd> on the Spotify page opened the floating window through the real
-  `main.js` path; it had the PiP body class, the wrapper root, the “Play a song on Spotify.”
+  `main.js` path; it had the PiP body class, the Chinese wrapper, the “请在 Spotify 中播放歌曲。”
   empty state and the clock. Pressing <kbd>P</kbd> again closed it.
 - A direct `SGL.createPip()` test then checked the rendered window:
   - initial content-script window size in headless: **420 × 280**;
@@ -53,9 +55,9 @@ A separate test profile was launched on Wayland. The extension and the actual Do
 Picture-in-Picture path were exercised again.
 
 - The PiP opened as a separate Hyprland **floating** client with app class `Microsoft-edge`.
-- The internal PiP document (`document.title`) was `MusicMax Floating`.
-- The **native** window title inherited the opener's page title in this run, not
-  `MusicMax Floating`. Hyprland window rules should therefore not rely on the PiP title
+- The internal PiP document (`document.title`) was `MusicMax 悬浮歌词`.
+- The **native** window title inherited the opener's page title in this run, not the
+  internal PiP title. Hyprland window rules should therefore not rely on the PiP title
   alone.
 - `pinned` was `false` in `hyprctl clients`; no separate always-on-top setting was added by
   this extension. Always-on-top remains browser-managed behavior, not a guarantee we make.

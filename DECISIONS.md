@@ -2,6 +2,12 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## The 0.1 interface is Simplified Chinese
+All extension surfaces (popup, welcome page, Spotify view/card, manual search, settings, errors, PiP) use Simplified Chinese. Provider ids (`LRCLIB`, `Genius`, `NetEase`) stay stable internally and are mapped to Chinese labels only for display; NetEase shows as “网易云音乐”. The translation target remains selectable and is not forced to Chinese.
+Why: the 0.1 product is being used in a Chinese-speaking environment, and the upstream UI was entirely English.
+Rejected: a bilingual language switch in 0.1 (extra state for every surface); changing provider ids and cache keys just to localize labels.
+Affects: `manifest.json`, `content/settings.js`, `content/view.js`, `content/card.js`, `content/picker.js`, `content/pip.js`, `content/main.js`, `popup/`, `welcome/`, error messages from background, and localization-related tests.
+
 ## MusicMax Floating 0.1 removes the visual extras and Always-use
 The fork keeps lyric lookup, timing, translation, manual search and the in-page view/card. Ambient light, karaoke, romanization, sparkles, image sharing, fullscreen and the “Always use MusicMax lyrics” override were removed together with their settings and modules.
 Why: 0.1 is a focused floating-lyrics product; those features accounted for most of the settings surface and the largest page-override path.

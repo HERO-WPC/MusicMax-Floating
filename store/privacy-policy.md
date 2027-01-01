@@ -1,56 +1,46 @@
-# MusicMax Floating privacy policy
+# MusicMax Floating 隐私政策
 
-_Last updated: January 2, 2027_
+_最后更新：2027 年 1 月 2 日_
 
-MusicMax Floating is a non-commercial fork of MusicMax. It is a browser extension that
-shows lyrics in the Spotify web player (open.spotify.com) and in a small floating window.
-This policy explains what data it handles.
+MusicMax Floating 是 MusicMax 的非商业分支。它是一个浏览器扩展，在 Spotify 网页播放器
+（open.spotify.com）和一个小型悬浮窗口中显示歌词。本政策说明它会处理哪些数据。
 
-## Summary
+## 摘要
 
-MusicMax Floating has no account, no server of its own, no analytics and no ads. The fork
-does not collect, receive, store, sell or share any of your data.
+MusicMax Floating 没有账号、没有自己的服务器、没有分析统计，也没有广告。这个分支不会收集、
+接收、保存、出售或分享你的数据。
 
-## What the extension reads
+## 扩展会读取什么
 
-On open.spotify.com only, it reads the playing song's **title, artist, length,
-position and cover image address** from the page, so it can find and display lyrics.
+扩展只在 open.spotify.com 上读取正在播放歌曲的**歌名、歌手、时长、播放位置和封面图片地址**，
+用于查找并显示歌词。
 
-## What is sent, and to whom
+## 会发送什么，发送给谁
 
-- **LRCLIB (lrclib.net)**: the song's title, artist and length, to find its lyrics.
-  This happens for songs Spotify has no lyrics for, and when you search manually.
-- **Genius (genius.com) and NetEase (music.163.com)**: only if you turn on "Also
-  search Genius & NetEase" in the settings (off by default). Then the song's title and
-  artist are sent when LRCLIB has no lyrics for it, and your manual search text when you
-  search.
-- **Spotify's image server (i.scdn.co)**: the cover image already shown on the page
-  is downloaded to pick the lyrics' background colors.
+- **LRCLIB（lrclib.net）**：发送歌名、歌手和时长，用来查找歌词；Spotify 没有歌词时以及手动搜索时都会使用。
+- **Genius（genius.com）和网易云音乐（music.163.com）**：只有在设置中开启“同时搜索 Genius 和网易云音乐”
+  后才会使用（默认关闭）。开启后，LRCLIB 没有结果时会发送歌名和歌手；手动搜索时会发送搜索词。
+- **Spotify 图片服务器（i.scdn.co）**：下载页面上已经显示的封面图片，用来提取歌词背景颜色。
 
-No information about you (name, email, Spotify account, listening history) is
-included. Each service handles requests under its own privacy policy.
+不会包含任何能识别你身份的信息（姓名、邮箱、Spotify 账号、听歌记录）。各服务会按自己的隐私政策处理请求。
 
-## What is stored on your device
+## 在本机保存什么
 
-Your settings and up to 500 found lyrics are saved in your browser's extension storage
-so songs load instantly next time, plus a log of the last 300 lookups for
-troubleshooting. This never leaves your device unless you press "Copy debug log"
-yourself. You can clear saved lyrics and the log from the extension's popup;
-uninstalling the extension deletes everything.
+设置、最多 500 首已找到的歌词和最近 300 条查询日志保存在浏览器的扩展存储中，方便下次快速加载和排查问题。
+这些数据不会离开本机，除非你自己点击“复制调试日志”。可以在扩展弹窗中清除已保存歌词和日志；
+卸载扩展会删除这些数据。
 
-## Translation
+## 翻译
 
-Translations use Chrome's built-in, on-device translator. Lyrics are translated on
-your computer and are not sent to any translation service.
+翻译使用 Edge/Chrome 内置的本地翻译功能。歌词在你的电脑上翻译，不会发送给任何翻译服务。
 
-## Changes
+## 变更
 
-If this policy changes, the new version will be published at this address with a new
-date.
+如果本政策发生变化，新版本会更新在此地址并修改日期。
 
-## Contact
+## 联系方式
 
-Questions about this fork: use the fork repository's issue tracker. The upstream MusicMax
-project is at https://github.com/Allouche-Adam/MusicMax.
+有关这个分支的问题，请使用分支仓库的 issue 跟踪器。上游项目地址：
+https://github.com/Allouche-Adam/MusicMax
 
-MusicMax Floating is an independent project, not affiliated with or endorsed by Spotify.
+MusicMax Floating 是独立项目，与 Spotify 没有隶属或背书关系。
