@@ -135,16 +135,6 @@ export function createLookup({ sources, log, now = Date.now }) {
     return { candidates, trace };
   }
 
-  // Romaji for a Japanese song, from NetEase (matched like an automatic lookup).
-  async function romaji(track) {
-    const src = byName.NetEase;
-    if (!src?.fetchRomaji) return null;
-    const want = { title: track.title, artists: track.artists, duration: track.duration };
-    const best = rank(await src.search(src.autoQuery({ ...track, cleanTitle: cleanTitle(track.title) })), want)[0];
-    if (!best || best.score < MIN_SCORE) return null;
-    return src.fetchRomaji(best);
-  }
-
   async function fetchCandidate(c) {
     const src = byName[c.source];
     if (!src) throw new Error(`unknown source ${c.source}`);
@@ -152,7 +142,7 @@ export function createLookup({ sources, log, now = Date.now }) {
     return res && { ...res, duration: res.duration ?? c.duration ?? null };
   }
 
-  return { find, search, fetchCandidate, romaji };
+  return { find, search, fetchCandidate };
 }
 
 // LRCLIB often has several uploads of the same song: keep one per source/title/artist/length,

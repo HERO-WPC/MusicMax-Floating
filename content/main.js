@@ -10,8 +10,6 @@
   const SYNC_MS = 100;
   const SETTLE_MS = 1200; // let Spotify update its mic button after a track change
   const RETRY_MS = [5000, 30000, 120000]; // after a failed lookup
-  const SCALES = { s: 0.8, m: 1, l: 1.2, xl: 1.4 };
-  const SUB_SCALES = { s: 0.8, m: 1, l: 1.3 };
   const html = document.documentElement;
   const langName = (code) => {
     try {
@@ -22,7 +20,7 @@
   };
 
   // { id, title, artists, cover, duration, since, missing, loading, result, color,
-  //   attempts, retryAt, lang, trans, romaji }
+  //   attempts, retryAt, lang, trans }
   let current = null;
   let mirrored = ""; // the Spotify lines the pop-out is showing
   let lastPath = location.pathname;
@@ -121,7 +119,7 @@
       current && { title: current.title, artists: current.artists, cover: current.cover, theme: current.color, source: current.result?.source },
   });
 
-  // Translation, romanization and the karaoke fill on Spotify's own lyrics.
+  // Translation on Spotify's own lyrics.
   const spLyrics = SGL.createSpotifyLyrics({
     getExtras: async (texts, onNote) => {
       const track = current;
@@ -137,8 +135,6 @@
         }))
       );
     },
-    // LRCLIB's synced lyrics for the song give each Spotify line its timing.
-    getTiming: () => (current?.result?.status === "found" && current.result.synced ? current.result.lines : null),
   });
 
   const found = () => current?.result?.status === "found";
@@ -184,21 +180,11 @@
   function applySettings(next) {
     const prev = S;
     S = next;
-    const opts = { karaoke: S.karaoke, align: S.align, fade: S.fade, scale: SCALES[S.textSize] || 1, subScale: SUB_SCALES[S.translationSize] || 1 };
-    // For Spotify's own lyrics.
-    html.style.setProperty("--sgl-sub-scale", opts.subScale);
-    html.style.setProperty("--sgl-text-scale", opts.scale);
-    view.list.setOptions(opts);
-    card.list.setOptions(opts);
     hideSpotifyLyrics();
     if (!on()) shutDown();
     if (prev === next) return;
     if (prev.breakDots !== S.breakDots) render();
-    else if (["translate", "translateTo", "romanize"].some((k) => prev[k] !== S[k])) updateExtras();
-    if (prev.extraSources !== S.extraSources && current?.lang === "ja") {
-      current.romaji = undefined;
-      updateExtras();
-    }
+    else if (["translate", "translateTo"].some((k) => prev[k] !== S[k])) updateExtras();
     // Genius & NetEase just allowed: look again for the song LRCLIB didn't have.
     if (!prev.extraSources && S.extraSources && current?.result?.status === "notFound" && !current.loading) {
       resetTrackData(current);
@@ -221,7 +207,6 @@
     track.result = null;
     track.lang = undefined;
     track.trans = {};
-    track.romaji = undefined;
   }
 
   // ---------- rendering ----------
@@ -237,33 +222,16 @@
     syncNow(true);
   }
 
-  // Romanization and translation, for our lyrics (`timed`: our lines with timing) or for
-  // Spotify's own (plain texts). Returns { roma, trans, note }, arrays aligned with texts.
-  async function computeExtras(track, texts, { timed = null, kind = "ours", stale = () => false, onNote = () => {} } = {}) {
+  // Translation for our lyrics or for Spotify's own lines. Returns { trans, note }, arrays
+  // aligned with texts.
+  async function computeExtras(track, texts, { kind = "ours", stale = () => false, onNote = () => {} } = {}) {
     const langKey = kind === "ours" ? "lang" : "spLang";
     if (track[langKey] === undefined) track[langKey] = SGL.lang.detect(texts.filter(Boolean));
     const lang = track[langKey];
-    let roma = null;
-    let trans = null;
-    let note = null;
-
-    if (S.romanize) {
-      if (lang === "ja") roma = timed ? await romajiFor(track, timed) : await romajiByText(track, texts);
-      else if (SGL.lang.ROMANIZABLE.has(lang)) roma = texts.map((t) => (t ? SGL.lang.romanize(t) : null));
-      if (!roma && lang === "ja") {
-        note = { text: S.extraSources ? "No romanization found for this song." : "Japanese romanization needs “Also search Genius & NetEase” in settings." };
-      }
-      if (lang === "zh") note = { text: "Romanization isn't available for Chinese yet." };
-      if (stale()) return null;
-    }
-
-    if (S.translate) {
-      const res = await translateSong(track, texts, lang, kind, stale, onNote);
-      if (res === null) return null;
-      trans = res.trans ?? null;
-      note = res.note ?? note;
-    }
-    return stale() ? null : { roma, trans, note };
+    if (!S.translate) return stale() ? null : { trans: null, note: null };
+    const res = await translateSong(track, texts, lang, kind, stale, onNote);
+    if (res === null) return null;
+    return stale() ? null : { trans: res.trans ?? null, note: res.note ?? null };
   }
 
   const TRANSLATION_FAILURES = {
@@ -324,66 +292,20 @@
     const track = current;
     const stale = () => token !== extrasToken || track !== current;
     showNote(null);
-    if (!track || !(hasLyrics() || (pip.isOpen() && found())) || (!S.romanize && !S.translate)) {
+    if (!track || !(hasLyrics() || (pip.isOpen() && found())) || !S.translate) {
       view.list.setExtras({});
       card.list.setExtras({});
       pip.setExtras({});
       return;
     }
     const data = view.list.data;
-    const res = await computeExtras(
-      track,
-      data.map((l) => l.text),
-      { timed: data, stale, onNote: showNote }
-    );
+    const res = await computeExtras(track, data.map((l) => l.text), { stale, onNote: showNote });
     if (!res || stale()) return;
     view.list.setExtras(res);
     card.list.setExtras(res);
     pip.setExtras(res);
     if (res.note?.button) res.note.onClick = () => updateExtras(); // a click: Chrome allows the download
     showNote(res.note);
-  }
-
-  async function loadRomaji(track) {
-    if (track.romaji === undefined) {
-      const res = await SGL.send({ type: "romaji", track: trackMsg(track) });
-      track.romaji = res?.lines || null;
-    }
-    return track.romaji;
-  }
-
-  // NetEase romaji, matched to our lines by time (synced) or by order (plain).
-  async function romajiFor(track, data) {
-    const roma = await loadRomaji(track);
-    if (!roma) return null;
-    const out = data.map(() => null);
-    const textIdx = data.map((l, i) => (l.text ? i : -1)).filter((i) => i >= 0);
-    if (track.result?.synced) {
-      for (const i of textIdx) {
-        let best = null;
-        let bestDiff = 0.8;
-        for (const r of roma) {
-          const d = Math.abs(r.t - data[i].t);
-          if (d < bestDiff) {
-            bestDiff = d;
-            best = r;
-          }
-        }
-        if (best) out[i] = best.text;
-      }
-    } else if (roma.length === textIdx.length) textIdx.forEach((i, k) => (out[i] = roma[k].text));
-    else return null;
-    return out.some(Boolean) ? out : null;
-  }
-
-  // NetEase romaji matched to Spotify's lines by their Japanese text (Spotify has no timing).
-  async function romajiByText(track, texts) {
-    const roma = await loadRomaji(track);
-    if (!roma) return null;
-    const key = (s) => String(s || "").replace(/[\s\p{P}\p{S}]+/gu, "").toLowerCase();
-    const byText = new Map(roma.filter((r) => r.orig).map((r) => [key(r.orig), r.text]));
-    const out = texts.map((t) => (t ? byText.get(key(t)) || null : null));
-    return out.some(Boolean) ? out : null;
   }
 
   // ---------- view ----------
@@ -482,8 +404,6 @@
 
   // ---------- following the song ----------
 
-  let wasPaused = false;
-
   // Pop-out on a song where Spotify's lyrics are the better ones: show those. They only exist
   // while Spotify has them on the page, so otherwise it says how to get them.
   function mirrorSpotifyLyrics() {
@@ -505,24 +425,17 @@
   function syncNow(force = false) {
     const jumped = clock.update(spotify.positionText());
     const pos = clock.position() + sync.LEAD;
-    const paused = clock.isStalled();
     if (pip.isOpen()) {
       pip.setProgress({ position: pos, duration: current?.duration || spotify.duration() || 0 });
     }
-    if (spLyrics.isActive() && !covered()) spLyrics.sync(S, { pos, paused, jumped: jumped || force, follow: pip.isOpen() });
+    if (spLyrics.isActive() && !covered()) spLyrics.sync({ jumped: jumped || force, follow: pip.isOpen() });
     mirrorSpotifyLyrics();
     const r = current?.result;
     if (r?.status !== "found" || !r.synced) return;
     const data = view.list.data;
     const idx = sync.activeIndex(data, pos);
-    for (const list of lists()) {
-      list.setPaused(paused);
-      list.setActive(idx, pos);
-      if (force || jumped || (wasPaused && !paused)) list.resync(pos);
-    }
+    for (const list of lists()) list.setActive(idx);
     if (pip.isOpen()) pip.setActive(idx);
-    wasPaused = paused;
-
   }
 
   // ---------- "Wrong lyrics?" / manual search ----------
@@ -600,7 +513,6 @@
       applyTheme(track.color);
       render();
       tick();
-      spLyrics.refresh(clock.position() + sync.LEAD);
     }
   }
 
@@ -652,9 +564,8 @@
 
     const mic = spotify.micButton();
     const spotifyHas = !!mic && !mic.disabled;
-    // Look the song up when we'll show it, and when the karaoke fill on Spotify's own
-    // lyrics needs LRCLIB's timing.
-    if (!spotifyHas || S.alwaysOurs || S.karaoke || fullscreen() || pip.isOpen()) {
+    // Look the song up when we'll show it, or when the floating window needs its lines.
+    if (!spotifyHas || S.alwaysOurs || fullscreen() || pip.isOpen()) {
       current.duration ??= spotify.duration();
       const due = !current.result || (current.result.status === "error" && Date.now() >= (current.retryAt ?? Infinity));
       if (due && !current.loading) load(current);

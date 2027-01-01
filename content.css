@@ -478,37 +478,9 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
   transform: scale(1.04);
 }
 
-/* ---------- v3.2: karaoke fill, break dots, romanization & translation ---------- */
+/* ---------- v3.2: break dots and translation ---------- */
 
-/* Karaoke: the current line fills with white from left to right over its duration
-   (CSS animation started by lyrics.js at the right offset, paused with the song). */
-@property --sgl-fill {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-.sgl-lines.is-synced.is-karaoke .sgl-line.is-active:not(.is-break) .sgl-text {
-  color: transparent;
-  background-image: linear-gradient(90deg, #fff var(--sgl-fill), var(--sgl-tint) calc(var(--sgl-fill) + 6%));
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-.sgl-lines.is-karaoke .sgl-line.is-filling:not(.is-break) .sgl-text {
-  animation: sgl-fill var(--sgl-dur, 3s) linear var(--sgl-delay, 0s) both;
-}
-
-@keyframes sgl-fill {
-  from {
-    --sgl-fill: 0%;
-  }
-  to {
-    --sgl-fill: 100%;
-  }
-}
-
-/* Instrumental break: three dots that light up one by one over the break. */
+/* Instrumental break: three quiet dots. */
 .sgl-line.is-break .sgl-text {
   display: inline-flex;
   align-items: center;
@@ -524,45 +496,7 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
   opacity: 0.35;
 }
 
-.sgl-line.is-break.is-filling .sgl-dot {
-  animation-name: sgl-dot;
-  animation-timing-function: ease-in;
-  animation-fill-mode: both;
-}
-
-.sgl-line.is-break.is-active .sgl-text {
-  animation: sgl-breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes sgl-dot {
-  from {
-    opacity: 0.35;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-@keyframes sgl-breathe {
-  50% {
-    transform: scale(1.12);
-  }
-}
-
-.sgl-lines.is-paused .sgl-line.is-filling .sgl-text,
-.sgl-lines.is-paused .sgl-dot {
-  animation-play-state: paused !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sgl-line.is-break.is-active .sgl-text {
-    animation: none;
-  }
-}
-
-/* Romanization and translation under each line. */
+/* Translation under each line. */
 .sgl-sub {
   margin-top: 0.2em;
   font-family: SpotifyMixUI, "Helvetica Neue", helvetica, arial, sans-serif;
@@ -581,10 +515,6 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
 .sgl-lines:not(.is-synced) .sgl-sub,
 .sgl-lines.is-synced .sgl-line.is-active .sgl-sub {
   color: rgba(255, 255, 255, 0.8);
-}
-
-.sgl-lines.is-center {
-  text-align: center;
 }
 
 /* Notes above the lyrics ("Translating…") and the manual-search button. */
@@ -738,24 +668,6 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
   font-size: inherit;
   color: inherit;
   text-decoration: underline;
-}
-
-/* Karaoke fill on Spotify's current line (timed with LRCLIB's synced lyrics). */
-[data-testid="lyrics-line"] > .sgl-sp-fill {
-  width: fit-content;
-  color: transparent !important;
-  background-image: linear-gradient(
-    90deg,
-    var(--lyrics-color-active, #fff) var(--sgl-fill),
-    var(--lyrics-color-inactive, rgba(255, 255, 255, 0.7)) calc(var(--sgl-fill) + 6%)
-  ) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  animation: sgl-fill var(--sgl-dur, 3s) linear var(--sgl-delay, 0s) both;
-}
-
-[data-testid="lyrics-line"] > .sgl-sp-fill.sgl-sp-paused {
-  animation-play-state: paused;
 }
 
 /* "Always use MusicMax lyrics" on a song Spotify has lyrics for. */

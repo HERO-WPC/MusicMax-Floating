@@ -19,8 +19,8 @@ const http = createHttp();
 const cache = createCache(storage, { log });
 // Automatic lookups use LRCLIB (an open, documented lyrics API). Genius and NetEase are
 // used only when the user turns on "extraSources" and grants their optional host
-// permissions: then they're tried when LRCLIB has nothing, join the manual "Wrong
-// lyrics?" search, and give Japanese romaji.
+// permissions: then they're tried when LRCLIB has nothing and join the manual "Wrong
+// lyrics?" search.
 const lrclib = createLrclib(http);
 const genius = createGenius(http);
 const netease = createNetease(http);
@@ -149,19 +149,6 @@ const handlers = {
       inflight.set(key, lookupTrack(track).finally(() => inflight.delete(key)));
     }
     return inflight.get(key);
-  },
-
-  // Romaji (NetEase) for a Japanese song, as timed lines.
-  romaji: async ({ track }) => {
-    if (!(await extraOn())) return { lines: null };
-    try {
-      const lines = await all.romaji(track);
-      log.info("romaji", `${label(track)} → ${lines ? `${lines.length} lines` : "none on NetEase"}`);
-      return { lines };
-    } catch (err) {
-      log.warn("romaji", `${label(track)}: ${err.message}`);
-      return { error: err.message };
-    }
   },
 
   // The cover as a data: URL, so the page can draw it into a share image without

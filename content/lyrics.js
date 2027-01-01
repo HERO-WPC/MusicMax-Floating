@@ -1,33 +1,22 @@
 // A list of lyric lines, used by both the big view and the sidebar card.
 //
-// Synced lyrics: past lines fade, the current line is white (with an optional karaoke
-// fill sweeping across it), upcoming lines use the cover tint, the list scrolls to keep
-// the current line in view, clicking a line jumps the song there, and instrumental
-// breaks show three dots that fill up over the break. Plain lyrics: every line the
-// same color, nothing moves. Each line can carry a romanization and a translation.
+// Synced lyrics: past lines fade, the current line is white, upcoming lines use the cover
+// tint, the list scrolls to keep the current line in view, clicking a line jumps the song
+// there, and instrumental breaks show three dots. Plain lyrics: every line the same
+// color, nothing moves. Each line can carry a translation.
 
 (() => {
   const SGL = globalThis.SGL;
   const { el } = SGL;
 
   const INTRO_BREAK = 4; // seconds of silence before the first line that earn dots
-  const MAX_LINE = 15; // cap for a line's karaoke duration (seconds)
-  // "Fade other lines": opacity of upcoming and past lines. The tint comes from the
-  // cover and can be nearly white, so upcoming lines also fade or the white current line
-  // doesn't stand out. Light is the look before 3.7.
-  const FADES = {
-    light: { next: 1, past: 0.5 },
-    medium: { next: 0.6, past: 0.45 },
-    strong: { next: 0.45, past: 0.3 },
-  };
 
   class LyricsList {
     // anchor: where the current line sits in the scroller (0 = top, 1 = bottom).
-    constructor({ className = "", anchor = 0.35, onSeek, onShare } = {}) {
+    constructor({ className = "", anchor = 0.35, onSeek } = {}) {
       this.root = el("div", `sgl-lines ${className}`);
       this.anchor = anchor;
       this.onSeek = onSeek;
-      this.onShare = onShare;
       this.lines = []; // elements
       this.data = []; // displayed lines: [{ t?, text }]
       this.result = null;
@@ -80,16 +69,6 @@
       b.style.bottom = `${Math.max(12, h.bottom - s.bottom + 20)}px`;
     }
 
-    setOptions({ karaoke, align, scale, subScale, fade }) {
-      this.root.classList.toggle("is-karaoke", !!karaoke);
-      this.root.classList.toggle("is-center", align === "center");
-      if (scale) this.root.style.setProperty("--sgl-scale", scale);
-      if (subScale) this.root.style.setProperty("--sgl-sub-scale", subScale);
-      const f = FADES[fade] || FADES.medium;
-      this.root.style.setProperty("--sgl-next-opacity", f.next);
-      this.root.style.setProperty("--sgl-past-opacity", f.past);
-    }
-
     render(result, { breakDots = true } = {}) {
       this.result = result;
       this.active = -2;
@@ -97,7 +76,6 @@
       let data = result?.lines || [];
       if (synced && breakDots && data.length && data[0].t > INTRO_BREAK) data = [{ t: 0, text: "" }, ...data];
       this.data = data;
-      this.rate = SGL.sync.songRate(data.filter((d) => d.t != null)); // karaoke pace
       this.root.classList.toggle("is-synced", synced);
 
       this.lines = data.map((ln) => {
@@ -115,13 +93,6 @@
           d.addEventListener("click", (e) => {
             if (e.target.closest(".sgl-sub")) return;
             if (ln.t != null) this.onSeek?.(ln.t);
-            else ln.onPress?.(); // no timing of its own (Spotify's lines in the pop-out)
-          });
-        }
-        if (ln.text && this.onShare) {
-          d.addEventListener("contextmenu", (e) => {
-            e.preventDefault();
-            this.onShare(ln, e);
           });
         }
         return d;
@@ -129,65 +100,28 @@
       this.root.replaceChildren(...this.lines);
     }
 
-    // Romanization / translation under each line. Arrays align with this.data (or null).
-    setExtras({ roma, trans }) {
+    // Translation under each line. The array aligns with this.data (or null).
+    setExtras({ trans } = {}) {
       this.lines.forEach((d, i) => {
         d.querySelectorAll(".sgl-sub").forEach((s) => s.remove());
-        const r = roma?.[i];
         const t = trans?.[i];
-        if (r && r !== this.data[i].text) d.append(el("div", "sgl-sub sgl-roma", r));
         if (t && t !== this.data[i].text) d.append(el("div", "sgl-sub sgl-trans", t));
       });
-      // The list may live in the pop-out window: use that window's frames (this tab's
-      // stop while it's in the background).
-      (this.root.ownerDocument.defaultView || window).requestAnimationFrame(() => this.recenter());
+      requestAnimationFrame(() => this.recenter());
     }
 
-    // idx: index into this.data. pos: song position in seconds (for the karaoke fill).
-    setActive(idx, pos) {
+    // idx: index into this.data.
+    setActive(idx) {
       if (!this.result?.synced || idx === this.active) return;
       const first = this.active === -2;
-      const prev = this.lines[this.active];
-      prev?.classList.remove("is-filling");
       this.active = idx;
       this.lines.forEach((d, i) => {
         d.classList.toggle("is-past", i < idx);
         d.classList.toggle("is-active", i === idx);
         d.classList.toggle("is-future", i > idx);
       });
-      this.startFill(pos);
       if (Date.now() > this.userScrollUntil) this.scrollToLine(Math.max(idx, 0), first ? "auto" : "smooth");
       this.updateBackBtn();
-    }
-
-    // Karaoke fill (and break dots) for the current line, started `pos - line.t` seconds
-    // in, so it lines up after opening the view or seeking.
-    startFill(pos) {
-      const d = this.lines[this.active];
-      const ln = this.data[this.active];
-      if (!d || !ln || pos == null) return;
-      const next = this.data[this.active + 1];
-      const gap = Math.min(MAX_LINE, Math.max(0.3, (next ? next.t : ln.t + 5) - ln.t));
-      const dur = SGL.sync.fillDuration(ln.text, gap, this.rate);
-      const elapsed = Math.min(dur, Math.max(0, pos - ln.t));
-      d.style.setProperty("--sgl-dur", `${dur}s`);
-      d.style.setProperty("--sgl-delay", `${-elapsed}s`);
-      d.querySelectorAll(".sgl-dot").forEach((dot, i) => {
-        dot.style.animationDuration = `${dur / 3}s`;
-        dot.style.animationDelay = `${(i * dur) / 3 - elapsed}s`;
-      });
-      d.classList.remove("is-filling");
-      void d.offsetWidth; // restart the CSS animations
-      d.classList.add("is-filling");
-    }
-
-    // The song jumped (seek) or resumed: line the fill up with the new position.
-    resync(pos) {
-      if (this.active >= 0) this.startFill(pos);
-    }
-
-    setPaused(paused) {
-      this.root.classList.toggle("is-paused", !!paused);
     }
 
     // Re-center on the current line (after opening, resizing, "Show more"...).

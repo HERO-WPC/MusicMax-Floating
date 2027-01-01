@@ -41,7 +41,6 @@
         { key: "textSize", label: "Text size", type: "choice", options: [["s", "S"], ["m", "M"], ["l", "L"], ["xl", "XL"]], default: "m" },
         { key: "align", label: "Alignment", type: "choice", options: [["left", "Left"], ["center", "Center"]], default: "left" },
         { key: "fade", label: "Fade other lines", type: "choice", options: [["light", "Light"], ["medium", "Medium"], ["strong", "Strong"]], default: "medium" },
-        { key: "karaoke", label: "Karaoke fill on the current line", type: "toggle", default: true },
         { key: "breakDots", label: "Dots during instrumental breaks", type: "toggle", default: true },
         { key: "translate", label: "Show a translation under each line", type: "toggle", default: false },
         {
@@ -52,7 +51,6 @@
           default: LANGUAGES.some(([c]) => c === browserLang) ? browserLang : "en",
         },
         { key: "translationSize", label: "Translation size", type: "choice", options: [["s", "S"], ["m", "M"], ["l", "L"]], default: "m" },
-        { key: "romanize", label: "Show romanization (Japanese, Korean, Cyrillic, Greek)", type: "toggle", default: false },
         {
           key: "alwaysOurs",
           label: "Always use MusicMax lyrics (even when Spotify has its own)",
@@ -68,7 +66,7 @@
         // for access to these sites (optional_host_permissions in the manifest).
         {
           key: "extraSources",
-          label: "Also search Genius & NetEase (more songs found, manual search, Japanese romaji)",
+          label: "Also search Genius & NetEase (more songs found, manual search)",
           type: "toggle",
           default: false,
           origins: ["https://genius.com/*", "https://music.163.com/*"],

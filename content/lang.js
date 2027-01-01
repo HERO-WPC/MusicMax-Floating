@@ -1,8 +1,7 @@
-// Language helpers for translations and romanization. Pure functions (no DOM), so
-// they're unit-tested in Node, except translateLines() which needs Chrome.
+// Language helpers for translations. Pure functions (no DOM), so they're unit-tested in
+// Node, except translateLines() which needs Chrome.
 //
 //   detect(lines)        → "ja" | "ko" | "zh" | "ru" | "es" | ... | null
-//   romanize(text)       → Korean (Revised Romanization, simplified), Cyrillic, Greek
 //   translationStep()    → what to do about translating a song, from Chrome's answer
 //   translationFailure() → why a translation failed, as a short code
 //   translateLines()     → Chrome's built-in, on-device Translator API
@@ -57,53 +56,6 @@
     if (top[1] >= 5 && top[1] >= second[1] * 1.3) return top[0];
     return null;
   }
-
-  // ---------- romanization ----------
-
-  const HANGUL_L = ["g", "kk", "n", "d", "tt", "r", "m", "b", "pp", "s", "ss", "", "j", "jj", "ch", "k", "t", "p", "h"];
-  const HANGUL_V = ["a", "ae", "ya", "yae", "eo", "e", "yeo", "ye", "o", "wa", "wae", "oe", "yo", "u", "wo", "we", "wi", "yu", "eu", "ui", "i"];
-  const HANGUL_T = ["", "k", "k", "k", "n", "n", "n", "t", "l", "k", "m", "l", "l", "l", "p", "l", "m", "p", "p", "t", "t", "ng", "t", "t", "k", "t", "p", "t"];
-
-  function hangul(ch) {
-    const code = ch.codePointAt(0) - 0xac00;
-    if (code < 0 || code > 11171) return null;
-    return HANGUL_L[Math.floor(code / 588)] + HANGUL_V[Math.floor((code % 588) / 28)] + HANGUL_T[code % 28];
-  }
-
-  const CYRILLIC = {
-    а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m",
-    н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch",
-    ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya", і: "i", ї: "yi", є: "ye", ґ: "g",
-  };
-  const GREEK = {
-    α: "a", β: "v", γ: "g", δ: "d", ε: "e", ζ: "z", η: "i", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x",
-    ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "y", φ: "f", χ: "ch", ψ: "ps", ω: "o",
-    ά: "a", έ: "e", ή: "i", ί: "i", ό: "o", ύ: "y", ώ: "o",
-  };
-
-  function fromTable(table, ch) {
-    const lower = ch.toLowerCase();
-    const r = table[lower];
-    if (r == null) return null;
-    return ch !== lower && r ? r[0].toUpperCase() + r.slice(1) : r;
-  }
-
-  // Korean syllables are separated by spaces only where the text has them, like the original.
-  function romanize(text) {
-    let out = "";
-    let changed = false;
-    for (const ch of text) {
-      const r = hangul(ch) ?? fromTable(CYRILLIC, ch) ?? fromTable(GREEK, ch);
-      if (r != null) {
-        out += r;
-        changed = true;
-      } else out += ch;
-    }
-    return changed ? out : null;
-  }
-
-  // Which languages romanize() handles on its own (Japanese comes from NetEase instead).
-  const ROMANIZABLE = new Set(["ko", "ru", "el"]);
 
   // ---------- translation (Chrome's on-device Translator) ----------
 
@@ -190,5 +142,5 @@
     }
   }
 
-  SGL.lang = { detect, romanize, ROMANIZABLE, translatorStatus, translationStep, translationFailure, translateLines };
+  SGL.lang = { detect, translatorStatus, translationStep, translationFailure, translateLines };
 })();

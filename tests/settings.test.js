@@ -32,10 +32,10 @@ function setup(initial = {}) {
 }
 
 test("defaults fill in anything not saved; translate target follows the browser", async () => {
-  const { settings } = setup({ karaoke: false });
+  const { settings } = setup({ breakDots: false });
   await settings.ready;
   const s = settings.get();
-  assert.equal(s.karaoke, false);
+  assert.equal(s.breakDots, false);
   assert.equal(s.textSize, "m");
   assert.equal(s.translateTo, "fr");
 });
@@ -43,12 +43,12 @@ test("defaults fill in anything not saved; translate target follows the browser"
 test("two quick changes are both saved (no lost update)", async () => {
   const { settings, store } = setup({ textSize: "l" });
   await settings.ready;
-  settings.set("karaoke", true);
-  await settings.set("breakDots", true);
-  assert.equal(store.settings.karaoke, true);
+  settings.set("breakDots", true);
+  await settings.set("translate", true);
   assert.equal(store.settings.breakDots, true);
+  assert.equal(store.settings.translate, true);
   assert.equal(store.settings.textSize, "l"); // untouched keys survive
-  assert.equal(settings.get().karaoke, true);
+  assert.equal(settings.get().translate, true);
 });
 
 test("many rapid changes end in the last value", async () => {

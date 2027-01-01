@@ -1,4 +1,4 @@
-// v3.2 logic: language detection, romanization, pause/seek detection.
+// v3.2 logic: language detection and pause/seek detection.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,15 +35,6 @@ test("detect: too little to tell → null", () => {
 
 test("detect: a few kana among Han still means Japanese", () => {
   assert.equal(lang.detect(["夜に駆ける", "夜空に光る星"]), "ja");
-});
-
-test("romanize: Korean, Cyrillic, Greek; Latin untouched", () => {
-  assert.equal(lang.romanize("사랑해"), "saranghae");
-  assert.equal(lang.romanize("안녕 하세요"), "annyeong haseyo");
-  assert.equal(lang.romanize("Привет"), "Privet");
-  assert.equal(lang.romanize("Ελλάδα"), "Ellada");
-  assert.equal(lang.romanize("Hello"), null);
-  assert.equal(lang.romanize(""), null);
 });
 
 test("clock: reports jumps (seeks) but not normal ticking", () => {
