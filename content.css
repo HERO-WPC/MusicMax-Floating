@@ -664,7 +664,6 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
   margin: 0;
   min-width: 0 !important;
   background: #0b0b0f;
-  color-scheme: dark;
   overflow: hidden;
 }
 
@@ -674,7 +673,7 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
 }
 
 .sgl-pip {
-  --sgl-pip-opacity: 0.88;
+  --sgl-pip-opacity: 0.78;
   --sgl-pip-scale: 1;
   --sgl-pip-font: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Noto Sans CJK SC",
     "Source Han Sans SC", "Microsoft YaHei", sans-serif;
@@ -684,15 +683,28 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
   flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
+  border-radius: 16px;
   background:
     radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.065), transparent 55%),
-    linear-gradient(160deg, rgba(31, 31, 37, var(--sgl-pip-opacity)), rgba(12, 12, 16, var(--sgl-pip-opacity)));
+    linear-gradient(155deg, rgba(34, 34, 42, var(--sgl-pip-opacity)), rgba(10, 10, 14, var(--sgl-pip-opacity)));
   backdrop-filter: blur(18px) saturate(1.1);
   -webkit-backdrop-filter: blur(18px) saturate(1.1);
   color: #f7f7f8;
   font-family: var(--sgl-pip-font);
   transition: background-color 0.2s ease;
+}
+
+/* Edge/Chromium on Wayland can hand Document PiP a window the size of its opener. Keep the
+   lyric card compact in that case instead of stretching it across the whole window. */
+@media (min-width: 620px), (min-height: 460px) {
+  .sgl-pip {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: min(560px, calc(100vw - 24px));
+    height: min(380px, calc(100vh - 24px));
+    transform: translate(-50%, -50%);
+  }
 }
 
 .sgl-pip [hidden],

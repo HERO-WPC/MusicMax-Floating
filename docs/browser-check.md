@@ -14,8 +14,8 @@ Date: 2027-01-02
 
 ### Node suite and packaging
 
-- `npm test`: **109 passed, 0 failed**.
-- `npm run package`: 39 files per archive; Chromium 77.8 KB, Firefox 77.9 KB.
+- `npm test`: **113 passed, 0 failed**.
+- `npm run package`: 40 files per archive; Chromium 81.1 KB, Firefox 81.3 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
 
@@ -35,6 +35,7 @@ The unpacked extension was loaded with `--load-extension` in a fresh profile.
 - On `https://open.spotify.com/` (through a local HTTP proxy), the content-script world
   loaded with `SGL.spotify`, `SGL.createPip` and `SGL.pipState`; the page exposed
   `Document Picture-in-Picture`.
+- The same content-script world exposed `SGL.lyricsState`, the shared intro-row helper.
 - Pressing <kbd>P</kbd> on the Spotify page opened the floating window through the real
   `main.js` path; it had the PiP body class, the Chinese wrapper, the “请在 Spotify 中播放歌曲。”
   empty state and the clock. Pressing <kbd>P</kbd> again closed it.
@@ -48,6 +49,9 @@ The unpacked extension was loaded with `--load-extension` in a fresh profile.
   - **10 open/close cycles** completed with the same PiP instance and no stuck state.
 - The active-line and translation **helpers** are covered by Node tests. The Spotify DOM
   translation flow and real playback were not available in this profile (no account/login).
+- The long-intro off-by-one fix is covered by `tests/lyrics-state.test.js`: the page view
+  and PiP now use the same display rows, including the t=0 intro-break row. It was not
+  exercised against a live Spotify recording in this profile.
 
 ### Edge 158, headed on Hyprland 0.57.2
 
@@ -61,13 +65,25 @@ Picture-in-Picture path were exercised again.
   alone.
 - `pinned` was `false` in `hyprctl clients`; no separate always-on-top setting was added by
   this extension. Always-on-top remains browser-managed behavior, not a guarantee we make.
-- The requested 420 × 280 initial size was **not honored** in this headed Wayland run: the
-  opener was 900 × 680 and the PiP opened at the opener's size (inner 892 × 642).
-  The same build and API did honor 420 × 280 in headless Chromium. Calling
-  `resizeTo(420, 280)` from the opener after opening failed with `NotAllowedError`
-  (“resizeTo() requires user activation in document picture-in-picture”). The UI is designed
-  to adapt with `clamp()`, flex layout and a scrollable lyric area, but the initial compact
-  size on this compositor/browser combination remains browser-controlled.
+- The requested 420 × 280 initial size was **not reliably honored** in headed Wayland
+  runs: Edge often reused the opener window's size. `preferInitialWindowPlacement: true`
+  plus a delayed opener `resizeTo(420, 280)` sometimes settled the window at 420 × 280 and
+  sometimes still hit `NotAllowedError` (“resizeTo() requires user activation in document
+  picture-in-picture”). The shared UI therefore treats 420 × 280 as a request, not a
+  guarantee, and centers a compact card with a dark fallback when the browser hands it a
+  larger window.
+- When the window is larger than the compact breakpoint, the PiP header shows a compact
+  button (“缩到 420×280”). A real click inside the PiP window was tested through CDP
+  `Input.dispatchMouseEvent`: it resized a 1536 × 864 window to 420 × 280. This is the
+  reliable user-driven fallback when the opener's delayed `resizeTo` is refused.
+- A raw secure-context test with `html`/`body` set transparent and a white overlay behind
+  the PiP showed the content area painted **opaque white** by Edge, not the page behind it.
+  A transparent desktop window is therefore not available through Document PiP on this
+  Edge/Wayland build.
+- The PiP window also draws an Edge address/title bar above the page. Page CSS cannot hide
+  it or turn the native frame transparent. Removing the browser frame or making the window
+  truly transparent would require a native shell (for example Tauri) rather than Document
+  Picture-in-Picture.
 - No Hyprland placement, click-through or fixed-size rules were added, because the observed
   window identity is generic (`Microsoft-edge`) and the title is not stable.
 

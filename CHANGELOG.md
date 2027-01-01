@@ -15,7 +15,14 @@ MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的�
 - 保留 LRCLIB、可选的 Genius 和网易云音乐、手动“歌词不对？”选择、缓存、播放同步、翻译，
   以及 Spotify 没有歌词时使用的页面歌词视图和侧栏卡片。
 - 新增 `content/pip-state.js` 和 Node 回归测试，覆盖浮窗窗口切片、时钟、进度以及生命周期/清单约束。
-- Node 测试 109 项通过；Edge 158 加载和浮动窗口检查记录在 `docs/browser-check.md`。
+- 修复长前奏歌曲中悬浮窗当前行/译文提前一行的问题：页面视图和浮窗现在共用
+  `content/lyrics-state.js` 的显示行（包括前奏占位行）。
+- 悬浮窗使用 `preferInitialWindowPlacement` 并尝试自动缩回 420×280；无法缩小时，
+  内容改为居中紧凑卡片，并在窗口过大时显示“缩到 420×280”按钮。默认面板不透明度
+  降为 78%，可调范围 35–100%。
+- 明确记录浏览器限制：Edge/Wayland 的 Document PiP 外框、地址栏和窗口底色由浏览器
+  绘制，CSS 无法让桌面真正透出或隐藏地址栏；要真正的透明无边框窗口需要 Tauri/原生伴侣。
+- Node 测试 113 项通过；Edge 158 加载和浮动窗口检查记录在 `docs/browser-check.md`。
 
 ## Upstream MusicMax history
 

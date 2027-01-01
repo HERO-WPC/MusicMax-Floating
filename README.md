@@ -77,11 +77,18 @@ npm run package
 
 - Document Picture-in-Picture 由浏览器创建。始终置顶、拖动和缩放由浏览器管理；MusicMax 没有叠加第二套原生窗口系统，也没有引入 Tauri、Rust 或 Native Messaging。
 - 悬浮窗只接收 `content/main.js` 已经算好的歌词行、当前行索引、译文、来源和播放进度，不会重复查询 Spotify、解析 LRC 或另设计时器。
+- 页面视图和悬浮窗共用 `content/lyrics-state.js` 的显示行，所以有长前奏时当前行和译文不会错开一行。
 - 同步歌词显示上一句/当前句/下一句；无时间轴的歌词显示纯文本列表，不伪造高亮。
 - 来源有时间轴时，点击歌词行会跳转；镜像 Spotify 原生歌词时，点击会交给 Spotify 跳转。
-- 背景不透明度、字号和是否显示前后句都保存在设置中。
+- 面板不透明度、字号和是否显示前后句都保存在设置中。
 
-**浏览器限制：** 这不是原生 Wayland 窗口。本分支不承诺操作系统的真正鼠标穿透、固定的 Hyprland 位置、可控窗口 class 或任意窗口规则。Edge 158 + Hyprland 0.57.2 的实测记录见 [docs/browser-check.md](docs/browser-check.md)：PiP 会作为独立的浮动窗口出现，但原生标题可能继承 opener，Wayland 下初始尺寸也可能由浏览器决定。
+**浏览器限制：** 这不是原生 Wayland 窗口。本分支不承诺操作系统的真正鼠标穿透、固定的 Hyprland 位置、可控窗口 class 或任意窗口规则。Edge 158 + Hyprland 0.57.2 的实测还发现：
+
+- Document PiP 的窗口外框、地址栏/标题栏由 Edge 绘制，网页 CSS 无法隐藏。
+- 即使把页面根节点和 body 设为透明，Edge/Wayland 的 PiP 内容区仍由浏览器画成不透明底色；真正的桌面透明需要 Tauri/原生伴侣窗口。
+- 初始 420×280 尺寸在 Wayland 下可能被浏览器忽略。本分支会尝试把窗口缩回 420×280；如果浏览器拒绝，则把歌词卡片居中成紧凑布局，并在大窗口中显示“缩到 420×280”按钮，大窗口使用深色底。
+
+因此 0.1 的“面板不透明度”只影响歌词卡片本身，不会让桌面透出来。这个限制来自浏览器，不是 CSS 可以绕过的。详细记录见 [docs/browser-check.md](docs/browser-check.md)。
 
 ## 歌词来源与隐私
 
@@ -94,7 +101,7 @@ npm run package
 ## 测试
 
 ```sh
-npm test             # Node 单元与回归测试（Node 22+），当前 109 项
+npm test             # Node 单元与回归测试（Node 22+），当前 113 项
 npm run test:live    # 真实查询 LRCLIB、Genius、NetEase
 npm run e2e:login    # 首次登录 Spotify 测试 profile（Brave；可用 MUSICMAX_BROWSER 指向其他浏览器）
 npm run e2e:play -- <track>
@@ -121,6 +128,7 @@ Node 测试覆盖来源查询、匹配、LRC、缓存、翻译辅助、设置、
 | `content/main.js` | 歌曲变化、加载、页面视图、翻译和浮窗状态 |
 | `content/sync.js` | 播放时钟与当前歌词行索引 |
 | `content/lang.js` | 语言检测与 Edge/Chrome 内置翻译 |
+| `content/lyrics-state.js` | 页面视图与浮窗共用的显示行（含前奏占位行） |
 | `content/lyrics.js` | 页面歌词视图和侧栏卡片的歌词行 |
 | `content/view.js`、`card.js`、`picker.js` | 页面歌词视图、侧栏卡片、手动找词 |
 | `content/pip.js` | 悬浮窗创建、渲染与生命周期 |

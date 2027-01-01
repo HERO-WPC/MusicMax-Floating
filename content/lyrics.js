@@ -9,8 +9,6 @@
   const SGL = globalThis.SGL;
   const { el } = SGL;
 
-  const INTRO_BREAK = 4; // seconds of silence before the first line that earn dots
-
   class LyricsList {
     // anchor: where the current line sits in the scroller (0 = top, 1 = bottom).
     constructor({ className = "", anchor = 0.35, onSeek } = {}) {
@@ -73,8 +71,7 @@
       this.result = result;
       this.active = -2;
       const synced = !!result?.synced;
-      let data = result?.lines || [];
-      if (synced && data.length && data[0].t > INTRO_BREAK) data = [{ t: 0, text: "" }, ...data];
+      const data = SGL.lyricsState.displayLines(result);
       this.data = data;
       this.root.classList.toggle("is-synced", synced);
 

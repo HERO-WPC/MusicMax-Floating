@@ -28,9 +28,15 @@ Affects: `content/settings.js`, `tests/settings.test.js`.
 
 ## Document PiP stays browser-managed; no native-window promises
 The fork does not add Hyprland rules, a title-based window matcher, click-through emulation or a Tauri/native backend. Documentation states the observed browser limits.
-Why: in the Edge 158 Wayland check the PiP appeared as a generic `Microsoft-edge` floating client, its native title inherited the opener, and the requested initial size was ignored. Those are browser/compositor properties, not something a content script can reliably control.
-Rejected: fragile title/class rules and claiming OS-level always-on-top or placement.
-Affects: `docs/browser-check.md`; future 0.2 decisions about a native window would need a separate design.
+Why: in the Edge 158 Wayland check the PiP appeared as a generic `Microsoft-edge` floating client, its native title inherited the opener, an Edge address/title bar stayed above the page, and raw tests showed the PiP content area painted opaque even with transparent CSS backgrounds. The requested 420×280 size is also only a request; `preferInitialWindowPlacement` plus a delayed `resizeTo` is best-effort. Those are browser/compositor properties, not something a content script can reliably control.
+Rejected: fragile title/class rules, claiming OS-level always-on-top/placement, or promising desktop transparency from Document PiP. If true transparency and no browser frame become required, a Tauri/native companion is the separate design to evaluate.
+Affects: `docs/browser-check.md`; the PiP header shows a compact button when the browser hands it an oversized window; future 0.2 decisions about a native window would need a separate design.
+
+## The page view and floating window share display rows
+`content/lyrics-state.js` adds the intro-break row once; the page view, sidebar card and PiP all use that array for line data. The PiP receives the same rows and the same translation array.
+Why: the PiP briefly used raw `result.lines` while the page view added a t=0 intro row. For songs with a long intro, the active index and translations were one row ahead in the floating window.
+Rejected: a second PiP-specific intro-break rule; letting each surface decide its own rows.
+Affects: `content/lyrics-state.js`, `content/lyrics.js`, `content/pip.js`, `content/main.js`, `tests/lyrics-state.test.js`.
 
 ## The Firefox package gets its own add-on id
 `GECKO_ID` is now `musicmax-floating@thock` instead of upstream `musicmax@thock`.

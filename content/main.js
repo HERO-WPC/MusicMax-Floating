@@ -158,7 +158,7 @@
   function applySettings(next) {
     const prev = S;
     S = next;
-    const opacity = Number.isFinite(Number(S.pipOpacity)) ? Number(S.pipOpacity) / 100 : 0.88;
+    const opacity = Number.isFinite(Number(S.pipOpacity)) ? Number(S.pipOpacity) / 100 : 0.78;
     pip.setOptions({
       opacity: Math.min(1, Math.max(0, opacity)),
       fontScale: PIP_SCALES[S.pipFontSize] || 1,
@@ -187,10 +187,13 @@
   function render() {
     const result = current?.result;
     view.render({ title: current?.title, result, loading: current?.loading, extrasOff: !S.extraSources });
+    // Same rows as the page view, including its intro-break row: the active index and the
+    // translation array are indexed against this list in the floating window too.
+    const displayLines = view.list.data;
     card.list.render(found() ? result : null);
     if (current) {
       pip.setTrack(current);
-      pip.render({ result, loading: current?.loading });
+      pip.render({ result, loading: current?.loading, lines: displayLines });
     } else {
       pip.setTrack({ title: "", artists: [] });
       pip.render({ result: null, loading: false });

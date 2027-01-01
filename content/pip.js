@@ -16,6 +16,7 @@
     let win = null;
     let keyHandler = null;
     let pageHandler = null;
+    let resizeHandler = null;
     let showNeighbors = true;
     let mode = "empty"; // empty | ours | mirror
     let synced = false;
@@ -33,10 +34,15 @@
     const head = el("div", "sgl-pip-head");
     const brand = el("div", "sgl-pip-brand", "MUSICMAX");
     const actions = el("div", "sgl-pip-actions");
+    const compactBtn = iconButton("collapse", "缩到 420×280", () => {
+      try {
+        win?.resizeTo(SIZE.width, SIZE.height);
+      } catch {}
+    });
     const gearBtn = iconButton("gear", "打开 MusicMax 设置", () => onSettings?.());
     const returnBtn = iconButton("return", "返回 Spotify", () => (onReturn ? onReturn() : close()));
     const closeBtn = iconButton("close", "关闭悬浮歌词", () => close());
-    actions.append(gearBtn, returnBtn, closeBtn);
+    actions.append(compactBtn, gearBtn, returnBtn, closeBtn);
     head.append(brand, actions);
 
     const track = el("div", "sgl-pip-track");
@@ -188,7 +194,9 @@
 
     // ---------- calls from main.js ----------
 
-    function render({ result, loading } = {}) {
+    // displayLines is the same line array the page view uses, including its intro-break
+    // row. Using it here keeps the active index and translations in step with that view.
+    function render({ result, loading, lines: displayLines } = {}) {
       mode = "ours";
       synced = false;
       lines = [];
@@ -200,7 +208,7 @@
         return;
       }
       if (result.status === "found") {
-        lines = result.lines || [];
+        lines = displayLines || SGL.lyricsState.displayLines(result);
         synced = !!result.synced;
         setSource(result.source ? `${SGL.sourceName(result.source)}${result.manual ? " · 手动" : ""}` : "");
         if (synced) {
@@ -305,8 +313,14 @@
         }
       };
       pageHandler = () => cleanupWindow();
+      resizeHandler = () => updateCompactButton();
       win.addEventListener("keydown", keyHandler);
       win.addEventListener("pagehide", pageHandler);
+      win.addEventListener("resize", resizeHandler);
+    }
+
+    function updateCompactButton() {
+      compactBtn.hidden = !win || (win.innerWidth < 620 && win.innerHeight < 460);
     }
 
     function cleanupWindow() {
@@ -315,7 +329,8 @@
       win = null;
       if (keyHandler) closing.removeEventListener("keydown", keyHandler);
       if (pageHandler) closing.removeEventListener("pagehide", pageHandler);
-      keyHandler = pageHandler = null;
+      if (resizeHandler) closing.removeEventListener("resize", resizeHandler);
+      keyHandler = pageHandler = resizeHandler = null;
       root.remove();
       onClose?.();
     }
@@ -331,8 +346,23 @@
         return win;
       }
       // Must be called straight from a user gesture. requestWindow rejects when it is not.
-      win = await documentPictureInPicture.requestWindow(SIZE);
+      win = await documentPictureInPicture.requestWindow({
+        ...SIZE,
+        preferInitialWindowPlacement: true,
+      });
+      // Wayland/Edge can still reuse the opener's size for the new window. This is a
+      // no-op when the requested size was honoured and a fallback when the compositor
+      // ignored it. The resize is allowed while the opening gesture is still active, but
+      // only once the new window has finished its initial layout.
+      const opened = win;
+      setTimeout(() => {
+        try {
+          if (win === opened) win.resizeTo(SIZE.width, SIZE.height);
+        } catch {}
+      }, 400);
       const doc = win.document;
+      // Edge/Wayland paints the Document PiP frame itself; CSS cannot make that frame
+      // transparent. Use a dark fallback so a larger window never shows a white canvas.
       doc.documentElement.style.background = "#0b0b0f";
       const link = doc.createElement("link");
       link.rel = "stylesheet";
@@ -343,6 +373,7 @@
       doc.body.className = "sgl-pip-body";
       doc.body.append(root);
       bindWindowEvents();
+      updateCompactButton();
       onOpen?.(win);
       return win;
     }

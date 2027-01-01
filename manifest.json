@@ -46,6 +46,7 @@
         "content/lang.js",
         "content/sync.js",
         "content/spotify.js",
+        "content/lyrics-state.js",
         "content/lyrics.js",
         "content/view.js",
         "content/card.js",

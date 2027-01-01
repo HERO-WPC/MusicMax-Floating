@@ -5,7 +5,7 @@ import { listFiles } from "../scripts/package.mjs";
 
 test("package: extension files only, nothing from development", () => {
   const files = listFiles();
-  for (const f of ["manifest.json", "background/index.js", "content/main.js", "content/pip-state.js", "popup/popup.html", "icons/icon128.png", "content.css"]) {
+  for (const f of ["manifest.json", "background/index.js", "content/main.js", "content/lyrics-state.js", "content/pip-state.js", "popup/popup.html", "icons/icon128.png", "content.css"]) {
     assert.ok(files.includes(f), `${f} should be packaged`);
   }
   for (const removed of ["content/ambient.js", "content/sparkles.js", "content/share.js"]) {
