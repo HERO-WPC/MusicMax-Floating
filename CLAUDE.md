@@ -18,11 +18,13 @@ plain JavaScript with no build step; the optional native companion has its own R
 - `content/native-window.js` and `background/native.js` are the Native Messaging bridge.
   The host name is `com.musicmax.floating`; `scripts/install-native.mjs` writes the host
   manifest and installs the binary. If the host is missing, Document PiP is the fallback.
-- The browser PiP and native window share `slotModel` and `pip.snapshot()`; do not give one
-  surface its own intro-row or slot logic.
-- The native window defaults to the transparent minimal overlay (`nativeMinimal`, only the
-  current lyric and translation); the full card is a settings toggle. Manual size/position is
-  saved in the native app config's `window.json`. The browser PiP fallback remains card-only.
+- The browser PiP and native window share `lineWindow`/`slotModel` and `pip.snapshot()`; do
+  not give one surface its own intro-row or slot logic.
+- The native window defaults to the transparent minimal overlay (`nativeMinimal`); its
+  `nativeLineCount` setting chooses 1/3/5/7 synced rows around the current line (default 1,
+  just the current lyric and translation). The full card is a settings toggle. Manual
+  size/position is saved in the native app config's `window.json`. The browser PiP fallback
+  remains card-only and uses the 1-or-3-line `pipShowNeighbors` toggle.
 - On Hyprland, the compositor's own border/shadow/blur need a documented window rule for the
   `Musicmax-floating` class; the repo documents it but does not edit compositor configs. The
   current KoolDots Lua setup has that rule. See `native/README.md`.

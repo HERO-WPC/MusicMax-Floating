@@ -30,7 +30,7 @@
     let sourceText = "";
     let statusText = "";
     let trackData = { title: "", artists: [] };
-    let settingsState = { opacity: 0.78, fontScale: 1, minimal: false };
+    let settingsState = { opacity: 0.78, fontScale: 1, minimal: false, lineCount: 1 };
     let noteState = null;
     let noteTimer = 0;
     let progressData = { position: 0, duration: 0, fraction: 0, time: "00:00" };
@@ -153,14 +153,20 @@
       node.hidden = !value;
     }
 
-    function pressSlot(name) {
-      const index = slots[name].index;
-      if (index == null) return;
-      if (mode === "mirror") mirrorPress?.(index);
-      else if (mode === "ours") {
-        const line = lines[index];
+    function pressIndex(index) {
+      if (index == null || !Number.isFinite(Number(index))) return;
+      const at = Math.trunc(Number(index));
+      if (mode === "mirror") {
+        if (at >= 0 && at < mirrorTexts.length) mirrorPress?.(at);
+      } else if (mode === "ours") {
+        const line = lines[at];
         if (line?.t != null) onSeek?.(line.t);
       }
+    }
+
+    function pressSlot(name) {
+      const index = slots[name].index;
+      if (index != null) pressIndex(index);
     }
 
     function clickable(index) {
@@ -286,18 +292,31 @@
           fontScale: settingsState.fontScale,
           showNeighbors: !!showNeighbors,
           minimal: settingsState.minimal,
+          lineCount: settingsState.lineCount,
         },
       };
       if (viewKind === "synced") {
         const data = mode === "mirror" ? mirrorTexts : lines;
         const trans = mode === "mirror" ? mirrorTranslation : translation;
         const model = SGL.pipState.slotModel({ data, translation: trans, active, synced, showNeighbors });
+        const lineCount = settingsState.minimal ? settingsState.lineCount : showNeighbors ? 3 : 1;
+        const rows = SGL.pipState
+          .lineWindow({ data, translation: trans, active, synced, count: lineCount })
+          .filter((row) => row.show !== false)
+          .map((row) => ({
+            role: row.role,
+            text: row.text,
+            translation: row.translation,
+            index: row.index,
+            empty: row.empty,
+            pressable: row.index != null && clickable(row.index),
+          }));
         const view = {};
         for (const name of ["previous", "current", "next"]) {
           const item = model[name];
           view[name] = { ...item, pressable: item.index != null && clickable(item.index) };
         }
-        return { ...base, kind: "synced", slots: view };
+        return { ...base, kind: "synced", slots: view, rows };
       }
       if (viewKind === "plain") {
         return {
@@ -345,7 +364,7 @@
         track.title = [trackData.title, artistText].filter(Boolean).join(" · ");
         emit();
       },
-      setOptions({ opacity, fontScale, showNeighbors: neighbors, minimal } = {}) {
+      setOptions({ opacity, fontScale, showNeighbors: neighbors, minimal, lineCount } = {}) {
         if (opacity != null) {
           settingsState.opacity = opacity;
           root.style.setProperty("--sgl-pip-opacity", String(opacity));
@@ -356,6 +375,10 @@
         }
         if (neighbors != null) showNeighbors = !!neighbors;
         if (minimal != null) settingsState.minimal = !!minimal;
+        if (lineCount != null) {
+          const n = Math.trunc(Number(lineCount));
+          if (Number.isFinite(n)) settingsState.lineCount = Math.max(1, Math.min(9, n));
+        }
         root.classList.toggle("is-no-neighbors", !showNeighbors);
         if ((mode === "ours" || mode === "mirror") && synced) renderSlots();
         emit();
@@ -367,6 +390,7 @@
         return () => listeners.delete(listener);
       },
       pressSlot,
+      pressIndex,
       render,
       showSpotifyLines,
       setStatus,

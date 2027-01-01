@@ -86,3 +86,18 @@ test("native window: Tauri config keeps transparency, no frame, top and the comp
   assert.match(nativeUi, /\.card\.is-minimal/);
   assert.match(readFileSync(new URL("../native/ui/index.html", import.meta.url), "utf8"), /card is-minimal/);
 });
+
+test("native window: synced rows are configurable and presses carry the line index", () => {
+  const pip = readFileSync(new URL("../content/pip.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../content/main.js", import.meta.url), "utf8");
+  const nativeUi = readFileSync(new URL("../native/ui/main.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../native/ui/style.css", import.meta.url), "utf8");
+  assert.match(pip, /lineWindow\(/);
+  assert.match(pip, /pressIndex/);
+  assert.match(pip, /kind: "synced", slots: view, rows/);
+  assert.match(main, /nativeLineCount/);
+  assert.match(main, /pip\.pressIndex\(action\.index\)/);
+  assert.match(nativeUi, /Array\.isArray\(state\.rows\)/);
+  assert.match(nativeUi, /action\(\{ type: "press", index: row\.index \}\)/);
+  assert.doesNotMatch(css, /\.card\.is-minimal \.line\.is-previous/);
+});

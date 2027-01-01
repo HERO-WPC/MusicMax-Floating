@@ -64,7 +64,8 @@ Messages are JSON with Chrome's 4-byte native-endian length prefix.
 
 - Extension → host: `{ type: "state", state }`
 - Host → extension: `{ type: "ready" }`, `{ type: "tick" }`, and actions:
-  `{ type: "press", slot }`, `{ type: "note" }`, `{ type: "settings" }`
+  `{ type: "press", index }` (or the legacy `{ type: "press", slot }`),
+  `{ type: "note" }`, `{ type: "settings" }`
 - The extension closes a window by disconnecting the port or sending `{ type: "close" }`.
 
 The host opens its Tauri window immediately. The page calls the `ui_ready` command after
@@ -75,17 +76,21 @@ The webview does not query Spotify, fetch lyrics or run a second lyric clock.
 ## Minimal overlay and geometry
 
 `nativeMinimal` defaults to true. In minimal mode the card hides the header, track,
-neighbour lines, progress, footer and buttons, makes its background fully transparent, and
-renders only the current lyric (plus its translation when present). Untimed lyrics fall back
-to the plain list, and status/error messages stay visible because they are the only useful
-content in that state. The window can be resized down to 160×44; the current lyric remains
-clickable to seek. There are no visible controls in minimal mode, so settings open from the
-browser toolbar popup, and the extension's P shortcut or Esc (while the window has focus)
-closes it.
+progress, footer and buttons, makes its background fully transparent, and renders the
+current lyric plus its translation. `nativeLineCount` (default 1; choices 1, 3, 5 and 7)
+controls how many synced rows are shown around the current line; 1 is the original
+single-current-line view. The rows come from the same display rows as the page view and
+browser fallback. Untimed lyrics still fall back to the plain list, and status/error messages
+stay visible. The window can be resized down to 160×44; timed rows are clickable to seek.
+With more rows chosen, drag the window taller if they do not fit; the very-short-window
+compact layout still hides neighbour rows below 190 px. There are no visible controls in
+minimal mode, so settings open from the browser toolbar popup, and the extension's P
+shortcut or Esc (while the window has focus) closes it.
 
-Turning `nativeMinimal` off restores the full card, where `floatingOpacity` (default 78),
-`pipFontSize` and `pipShowNeighbors` take effect. The Document PiP fallback always uses its
-card layout; the minimal setting only affects the native window.
+Turning `nativeMinimal` off restores the full card: `floatingOpacity` (default 78) and
+`pipShowNeighbors` take effect and the larger card chrome returns. `pipFontSize` applies to
+both layouts. The Document PiP fallback always uses its card layout; the minimal settings
+only affect the native window.
 
 The host saves `{ width, height, x, y }` to the Tauri app config directory
 (`window.json`, for example `~/.config/com.musicmax.floating/window.json`) while the user
@@ -130,11 +135,13 @@ position still overlaps a monitor, the position. Delete the file to reset to 420
 
 ## Settings
 
-The extension still owns `nativeMinimal` (default true), `floatingOpacity` (default 78,
-range 35–100), `pipFontSize` and `pipShowNeighbors`. `nativeMinimal` selects the minimal
-transparent overlay described above; opacity, text size and neighbours only affect the
-full card. The old browser-PiP `pipOpacity` key is ignored; its values were tuned against
-an opaque browser window.
+The extension still owns `nativeMinimal` (default true), `nativeLineCount` (default 1;
+choices 1, 3, 5 and 7), `floatingOpacity` (default 78, range 35–100), `pipFontSize` and
+`pipShowNeighbors`. `nativeMinimal` selects the minimal transparent overlay described
+above; `nativeLineCount` sets its synced row count. `floatingOpacity` and
+`pipShowNeighbors` only affect the full card; `pipFontSize` applies to both. The old
+browser-PiP `pipOpacity` key is ignored; its values were tuned against an opaque browser
+window.
 
 If the native host is missing or cannot start, pressing <kbd>P</kbd> falls back to Document
 Picture-in-Picture. The page view, sidebar card and floating window still share the display

@@ -52,16 +52,17 @@ upgrading from an older install cannot fail startup. A reset action restores the
 - The extension package has no build step and contains no native binary. The native host is a
   separately built Tauri 2 app (`native/`) and is optional.
 - Document Picture-in-Picture remains the browser-managed fallback. The native window targets
-  transparency/frameless/always-on-top on Linux/X11, defaults to a minimal overlay with only
-  the current lyric (and translation), and stores manual size/position in `window.json`.
-  Hyprland still draws its own decorations; removing them requires the documented
-  class-matched window rule, and keeping the window on every workspace uses that rule's
+  transparency/frameless/always-on-top on Linux/X11, defaults to a minimal overlay with
+  configurable synced rows (default 1 line; `nativeLineCount` 1/3/5/7), and stores manual
+  size/position in `window.json`. Hyprland still draws its own decorations; removing them
+  requires the documented class-matched window rule, and keeping the window on every
+  workspace uses that rule's
   `pin = true`. Stacking, compositor blur and pinning remain compositor policy, and
   click-through is not claimed.
 - Unit tests cover Node-only logic. The browser PiP and the native host were checked live in
   Edge 158; real signed-in Spotify playback paths still need a Spotify profile.
 
 The check was carried out in Edge 158 on Arch/Hyprland; results and remaining Spotify-login
-checks are in [browser-check.md](browser-check.md). The Node suite passes with 123 tests. The
+checks are in [browser-check.md](browser-check.md). The Node suite passes with 127 tests. The
 extension UI is Simplified Chinese; source ids stay in English internally and are mapped to
 display labels (NetEase → 网易云音乐).

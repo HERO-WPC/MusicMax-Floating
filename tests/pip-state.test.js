@@ -100,3 +100,55 @@ test("pip state: the shared slot model keeps an empty current line and neighbour
     empty: false,
   });
 });
+
+test("pip state: the native lyric window is centered and configurable", () => {
+  const { lineWindow } = load();
+  const data = [{ text: "one" }, { text: "two" }, { text: "three" }, { text: "four" }, { text: "five" }];
+  const translation = ["一", "二", "三", "四", "五"];
+  const rows = lineWindow({ data, translation, active: 2, synced: true, count: 5 });
+  assert.deepEqual(
+    plain(rows.map((row) => [row.role, row.index, row.text, row.translation, row.empty, row.show])),
+    [
+      ["previous", 0, "one", "一", false, true],
+      ["previous", 1, "two", "二", false, true],
+      ["current", 2, "three", "三", false, true],
+      ["next", 3, "four", "四", false, true],
+      ["next", 4, "five", "五", false, true],
+    ]
+  );
+});
+
+test("pip state: the lyric window clips at the edges and keeps an empty current placeholder", () => {
+  const { lineWindow } = load();
+  const data = [{ text: "one" }, { text: "two" }, { text: "three" }];
+  assert.deepEqual(
+    plain(lineWindow({ data, active: 0, synced: true, count: 5 }).map((row) => [row.role, row.index])),
+    [
+      ["current", 0],
+      ["next", 1],
+      ["next", 2],
+    ]
+  );
+  const before = lineWindow({ data, active: -1, synced: true, count: 3 });
+  assert.equal(before.length, 3);
+  assert.deepEqual(plain(before.map((row) => [row.role, row.index, row.text, row.empty, row.show])), [
+    ["current", null, "♪", true, true],
+    ["next", 0, "one", false, true],
+    ["next", 1, "two", false, true],
+  ]);
+  assert.deepEqual(plain(lineWindow({ data: [], active: 2, synced: true, count: 3 }).map((row) => [row.role, row.index])), [
+    ["current", null],
+  ]);
+});
+
+test("pip state: the three-slot model and the native window use the same active rows", () => {
+  const { lineWindow, slotModel } = load();
+  const data = [{ text: "one" }, { text: "two" }, { text: "three" }, { text: "four" }];
+  const model = slotModel({ data, translation: [], active: 2, synced: true, showNeighbors: true });
+  const rows = lineWindow({ data, translation: [], active: 2, synced: true, count: 3 });
+  assert.deepEqual(
+    plain([model.previous.index, model.current.index, model.next.index]),
+    plain(rows.map((row) => row.index))
+  );
+  assert.deepEqual(plain(rows.map((row) => row.role)), ["previous", "current", "next"]);
+});

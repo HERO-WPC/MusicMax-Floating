@@ -87,8 +87,9 @@
         if (!on() || !document.hidden) return;
         if (++nativeTicks % 5 === 0) tick();
         syncNow();
-      } else if (action.type === "press" && action.slot) {
-        pip.pressSlot(action.slot);
+      } else if (action.type === "press") {
+        if (Number.isInteger(action.index)) pip.pressIndex(action.index);
+        else if (action.slot) pip.pressSlot(action.slot);
       } else if (action.type === "note") {
         pip.pressNote();
       } else if (action.type === "settings") {
@@ -205,6 +206,7 @@
       fontScale: PIP_SCALES[S.pipFontSize] || 1,
       showNeighbors: S.pipShowNeighbors !== false,
       minimal: S.nativeMinimal !== false,
+      lineCount: Math.max(1, Math.min(7, Math.trunc(Number(S.nativeLineCount) || 1))),
     });
     if (!on()) shutDown();
     if (prev === next) return;

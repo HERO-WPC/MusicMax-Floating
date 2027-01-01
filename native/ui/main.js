@@ -17,7 +17,6 @@
   const closeBtn = $("close");
   const settingsBtn = $("settings");
   const head = $("head");
-  const lines = new Map([...document.querySelectorAll(".line")].map((node) => [node.dataset.slot, node]));
 
   const tauri = window.__TAURI__;
   if (!tauri?.core?.invoke || !tauri?.event?.listen) {
@@ -32,20 +31,47 @@
     if (node.textContent !== value) node.textContent = value;
   }
 
-  function setSlot(name, slot) {
-    const button = lines.get(name);
-    if (!button) return;
-    const show = !!slot?.show;
-    button.hidden = !show;
-    if (!show) return;
-    const original = slot.text || "♪";
-    const translation = slot.translation || "";
-    button.querySelector(".orig").textContent = original;
-    const trans = button.querySelector(".trans");
-    trans.textContent = translation;
-    trans.hidden = !translation || translation === original;
-    button.disabled = !slot.pressable;
-    button.setAttribute("aria-label", slot.index == null ? "暂无当前歌词" : original);
+  let rowsKey = "";
+
+  function rowsFromSlots(slots) {
+    return ["previous", "current", "next"]
+      .map((name) => {
+        const slot = slots?.[name];
+        return slot?.show ? { ...slot, role: name } : null;
+      })
+      .filter(Boolean);
+  }
+
+  function renderRows(rows) {
+    const key = JSON.stringify(
+      rows.map((row) => [row.role, row.text, row.translation, row.index, row.pressable, row.empty])
+    );
+    if (key === rowsKey) return;
+    rowsKey = key;
+    const nodes = rows.map((row) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className =
+        "line " + (row.role === "previous" ? "is-previous" : row.role === "next" ? "is-next" : "is-current");
+      button.disabled = !row.pressable;
+      button.dataset.role = row.role;
+      if (row.index != null) button.dataset.index = String(row.index);
+      const original = document.createElement("span");
+      original.className = "orig";
+      original.textContent = row.text || "♪";
+      const trans = document.createElement("span");
+      trans.className = "trans";
+      trans.textContent = row.translation || "";
+      trans.hidden = !row.translation || row.translation === row.text;
+      button.append(original, trans);
+      button.setAttribute("aria-label", row.index == null ? "暂无当前歌词" : original.textContent);
+      button.addEventListener("click", () => {
+        if (button.disabled || row.index == null) return;
+        action({ type: "press", index: row.index });
+      });
+      return button;
+    });
+    windowBox.replaceChildren(...nodes);
   }
 
   function renderPlain(rows) {
@@ -108,7 +134,10 @@
 
     if (state.kind === "synced") {
       windowBox.hidden = false;
-      for (const name of ["previous", "current", "next"]) setSlot(name, state.slots?.[name]);
+      let rows = Array.isArray(state.rows) ? state.rows : rowsFromSlots(state.slots);
+      // Older extensions send only the three slots; keep their minimal view single-line.
+      if (!Array.isArray(state.rows) && settings.minimal) rows = rows.filter((row) => row.role === "current");
+      renderRows(rows);
     } else if (state.kind === "plain") {
       plainBox.hidden = false;
       renderPlain(state.rows);
@@ -139,12 +168,6 @@
       if (event.button !== 0 || event.target.closest("button")) return;
       tauri.core.invoke("drag_window").catch(() => {});
     });
-    for (const [name, button] of lines) {
-      button.addEventListener("click", () => {
-        if (button.disabled) return;
-        action({ type: "press", slot: name });
-      });
-    }
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape" || event.key.toLowerCase() === "p") {
         tauri.core.invoke("close_window").catch(() => {});

@@ -42,6 +42,7 @@ test("defaults fill in anything not saved; old feature keys are ignored", async 
   assert.equal(s.translate, false);
   assert.equal(s.floatingOpacity, 78);
   assert.equal(s.nativeMinimal, true);
+  assert.equal(s.nativeLineCount, "1");
   assert.equal(s.pipShowNeighbors, true);
   assert.equal(s.translateTo, "fr");
   for (const old of ["ambient", "karaoke", "textSize", "glow", "secretStars", "alwaysOurs"]) {
@@ -120,12 +121,17 @@ test("settings schema is limited to the 0.1 target", async () => {
   await settings.ready;
   assert.deepEqual(
     Array.from(items(settings), (i) => i.key).sort(),
-    ["extraSources", "floatingOpacity", "nativeMinimal", "pipFontSize", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
+    ["extraSources", "floatingOpacity", "nativeLineCount", "nativeMinimal", "pipFontSize", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
   );
   const minimal = item(settings, "nativeMinimal");
   assert.equal(minimal.default, true);
-  assert.match(minimal.label, /只显示当前歌词/);
+  assert.match(minimal.label, /只显示歌词/);
   assert.match(minimal.hint, /背景完全透明/);
+  const lines = item(settings, "nativeLineCount");
+  assert.equal(lines.default, "1");
+  assert.deepEqual(Array.from(lines.options, ([value]) => value), ["1", "3", "5", "7"]);
+  assert.match(lines.hint, /同步歌词/);
+  assert.match(lines.hint, /窗口大小/);
   const opacity = item(settings, "floatingOpacity");
   assert.deepEqual([opacity.min, opacity.max, opacity.step], [35, 100, 5]);
   assert.equal(opacity.default, 78);

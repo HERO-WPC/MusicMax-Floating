@@ -377,9 +377,7 @@ button {
 .card.is-minimal .track,
 .card.is-minimal .note,
 .card.is-minimal .progress,
-.card.is-minimal .foot,
-.card.is-minimal .line.is-previous,
-.card.is-minimal .line.is-next {
+.card.is-minimal .foot {
   display: none !important;
 }
 

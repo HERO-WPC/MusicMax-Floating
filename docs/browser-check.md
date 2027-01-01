@@ -15,7 +15,7 @@ Date: 2027-01-02
 
 ### Node suite and packaging
 
-- `npm test`: **123 passed, 0 failed**.
+- `npm test`: **127 passed, 0 failed**.
 - `npm run package`: 42 files per archive; Chromium 85.4 KB, Firefox 85.5 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
@@ -96,8 +96,8 @@ headless Edge 158 profile with a per-profile host manifest.
 
 Not exercised in this run: actual signed-in Spotify playback, Chrome, Windows/macOS, Firefox
 host installation, above-fullscreen stacking, and clicking a native lyric/note button all the
-way back into a real seek/translation. The click handler is the same `pip.pressSlot` used by
-the browser PiP; the background relay's action forwarding is unit-tested.
+way back into a real seek/translation. Native clicks now use `pip.pressIndex`/`pip.pressSlot`;
+the background relay's action forwarding is unit-tested.
 
 ### Native minimal overlay, geometry and Hyprland border rule
 
@@ -114,7 +114,7 @@ Additional checks after the minimal-overlay change (same day):
   shadow or background blur. Before the rule, the same capture showed the 2px active border.
 - The Lua rule uses `border_size`; in this Hyprland 0.57.2 build the `no_border` rule field was
   rejected as unknown and is not used.
-- `npm test` still reported **123 passed, 0 failed**.
+- `npm test` still reported **127 passed, 0 failed**.
 
 ### Keeping the native window across workspaces
 
@@ -128,6 +128,20 @@ Additional checks after the minimal-overlay change (same day):
 - No extension or native code changed for this behavior.
 
 <p align="center"><img src="native-minimal.png" alt="MusicMax minimal transparent native window" width="420"></p>
+
+### Configurable minimal lyric rows
+
+- The new `nativeLineCount` setting (1, 3, 5, 7; default 1) and the shared `lineWindow`
+  helper are covered by Node tests: the window stays centered on the current line, clips at
+  song edges, keeps the empty current placeholder before the first timed line, and matches
+  the three-slot fallback around the active line.
+- A direct host harness opened the rebuilt native host with a temporary config directory and
+  sent a fake synced state containing five rows plus translations. The **420 × 280** window
+  rendered all five rows with the current row emphasized and translations beneath; the
+  existing rule kept it pinned to all workspaces.
+- The setting was not exercised through the real Spotify tab and extension popup in this
+  run. Clicking a row and seeking through the live native bridge also remains for the
+  signed-in Spotify session; the line-index action wiring is covered by source tests.
 
 ### Edge 158, headed on Hyprland 0.57.2
 

@@ -2,6 +2,23 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## The minimal native overlay can show a configurable number of lyric rows
+`nativeLineCount` (default 1; choices 1, 3, 5, 7) sets how many synced lyric rows the
+native minimal overlay shows around the current line. 1 is the old single-line view. The
+rows come from `lineWindow` in `content/pip-state.js`; `slotModel` uses the same slice for
+the browser fallback and legacy three-slot payloads. Native rows include translations and
+remain clickable; pressing a row sends its line index back to the extension. The full card
+still uses `pipShowNeighbors`, and the browser fallback remains a three-line card. Window
+dimensions stay manually drag-resizable and are saved as before.
+Why: the single-line minimal window was too limiting, and the existing neighbour toggle only
+affected the full card/card fallback. Showing the same display rows around the active line
+keeps the page view and both floating surfaces aligned.
+Rejected: using only 1 vs 3 lines from `pipShowNeighbors`; auto-resizing the window height
+when the count changes (it would fight the saved geometry); giving the native UI its own
+lyric source or running a second lyric clock.
+Affects: `content/settings.js`, `content/pip-state.js`, `content/pip.js`, `content/main.js`,
+`native/ui/main.js`, `native/ui/style.css`, README, `native/README.md`, and tests.
+
 ## Staying visible on every workspace is a compositor window rule
 The documented Hyprland class rule now includes `pin = true`. This pins the native floating
 window to all workspaces; the current KoolDots rule was given the same field, and new
@@ -51,10 +68,12 @@ desktop blur depends on the compositor. The native host must be installed separa
 extension reloaded once for the new permission and content script.
 
 ## Browser and native floating windows share one view model
-`content/pip-state.js` exposes `slotModel`, `content/pip.js` exposes `snapshot()` and
-`pressSlot`/`pressNote`, and `content/native-window.js` forwards snapshots to the native
-host. The native UI renders `kind` (`synced`/`plain`/`status`), `slots`, `rows`, `track`,
-`progress`, `note` and `settings`; it does not query Spotify or run a second lyric clock.
+`content/pip-state.js` exposes `slotModel` and `lineWindow`, `content/pip.js` exposes
+`snapshot()`, `pressSlot`/`pressIndex`/`pressNote`, and `content/native-window.js` forwards
+snapshots to the native host. The native UI renders `kind` (`synced`/`plain`/`status`),
+`slots`, `rows`, `track`, `progress`, `note` and `settings`; it does not query Spotify or
+run a second lyric clock. Both floating surfaces derive their active rows from the same
+canonical display rows.
 Why: the previous PiP bug came from two surfaces choosing different lyric rows. Keeping one
 view model and one action path makes the browser fallback and native window agree, and lets
 the existing PiP click handlers serve both.
@@ -65,11 +84,12 @@ Affects: `content/pip-state.js`, `content/pip.js`, `content/native-window.js`,
 
 ## The native window defaults to a minimal transparent overlay
 `nativeMinimal` (default true) makes the native webview transparent and hides the header,
-track, neighbour lines, progress, footer and buttons. Minimal mode renders only the current
-lyric plus its translation, falls back to the plain lyric list when no timeline exists, and
-keeps status/error text visible. The current lyric remains clickable. Turning the setting off
-restores the full card, and `floatingOpacity`, `pipFontSize` and `pipShowNeighbors` only
-affect that full card. The Document PiP fallback stays a card.
+track, progress, footer and buttons. The newer `nativeLineCount` setting (default 1) controls
+how many synced lyric rows are rendered around the current line; 1 restores the original
+single-current-line view. Minimal mode falls back to the plain lyric list when no timeline
+exists, and keeps status/error text visible. Lyric rows remain clickable. Turning the setting
+off restores the full card, and `floatingOpacity` and `pipShowNeighbors` apply to that full
+card; `pipFontSize` applies to both layouts. The Document PiP fallback stays a card.
 Why: the requested form is a transparent overlay containing only the current lyric, with the
 window size chosen by dragging the window edge. A translucent card with its own chrome is the
 opposite of that, and opacity cannot make a card disappear when the user also wants manual

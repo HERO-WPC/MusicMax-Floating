@@ -62,10 +62,23 @@
       items: [
         {
           key: "nativeMinimal",
-          label: "极简：只显示当前歌词（背景全透明）",
+          label: "极简：只显示歌词（背景全透明）",
           type: "toggle",
           default: true,
-          hint: "开启后原生窗口只显示当前歌词，背景完全透明；关闭后使用下面的不透明度、字号和前后句设置。",
+          hint: "开启后原生窗口隐藏卡片、标题和按钮，背景完全透明；显示几行由下面的“极简模式歌词行数”决定。关闭后使用完整卡片（另有不透明度、字号和前后句设置）。",
+        },
+        {
+          key: "nativeLineCount",
+          label: "极简模式歌词行数",
+          type: "choice",
+          options: [
+            ["1", "1 行"],
+            ["3", "3 行"],
+            ["5", "5 行"],
+            ["7", "7 行"],
+          ],
+          default: "1",
+          hint: "极简模式下围绕当前句显示多少行同步歌词；1 行即只显示当前句。原生窗口大小可直接拖动边缘调整，自动保存。",
         },
         { key: "floatingOpacity", label: "面板不透明度", type: "range", min: 35, max: 100, step: 5, default: 78 },
         {
@@ -80,7 +93,13 @@
           ],
           default: "m",
         },
-        { key: "pipShowNeighbors", label: "显示上一句和下一句", type: "toggle", default: true },
+        {
+          key: "pipShowNeighbors",
+          label: "显示上一句和下一句",
+          type: "toggle",
+          default: true,
+          hint: "仅完整卡片和浏览器回退窗口生效；极简模式使用上面的行数设置。",
+        },
       ],
     },
     {

@@ -41,29 +41,68 @@
     return Math.min(1, Math.max(0, p / d));
   }
 
-  // The three visible lyric slots. The page window and the native window use this
-  // exact model, so an empty current line before the first timed line and the
-  // previous/next visibility cannot disagree.
-  function slotModel({ data, translation, active, synced, showNeighbors = true } = {}) {
-    const items = windowItems(data, active);
-    const out = {};
-    for (const name of ["previous", "current", "next"]) {
-      const entry = items[name];
-      let show = !!entry;
-      if (name === "current" && !entry && synced) show = true;
-      if (name !== "current" && !showNeighbors) show = false;
-      const original = entry ? entry.line.text || "♪" : "♪";
-      const trans = entry ? translation?.[entry.index] || "" : "";
-      out[name] = {
-        show,
+  // A centered slice of synced rows for the native window. Keeping the window at
+  // an odd count lets the current line sit in the middle. Before the first timed
+  // line the empty current placeholder comes first, followed by upcoming rows.
+  function lineWindow({ data, translation, active, synced, count = 1 } = {}) {
+    const rows = Array.isArray(data) ? data : [];
+    const trans = Array.isArray(translation) ? translation : [];
+    let n = Math.trunc(Number(count) || 1);
+    if (!Number.isFinite(n)) n = 1;
+    n = Math.max(1, Math.min(9, n));
+    if (n % 2 === 0) n += 1;
+
+    const rowFor = (index, role) => {
+      const has = index != null && index >= 0 && index < rows.length;
+      const line = has ? rows[index] : null;
+      const original = line ? line.text || "♪" : "♪";
+      const tr = has ? trans[index] || "" : "";
+      return {
+        role,
+        show: true,
         text: original,
-        translation: trans === original ? "" : trans,
-        index: entry ? entry.index : null,
-        empty: !entry,
+        translation: tr === original ? "" : tr,
+        index: has ? index : null,
+        empty: !line,
       };
+    };
+
+    const current = clampIndex(rows, active);
+    if (current < 0) {
+      const out = [rowFor(null, "current")];
+      out[0].show = !!synced;
+      for (let i = 0; i < rows.length && out.length < n; i++) out.push(rowFor(i, "next"));
+      return out;
+    }
+
+    const radius = (n - 1) / 2;
+    const start = Math.max(0, current - radius);
+    const end = Math.min(rows.length - 1, current + radius);
+    const out = [];
+    for (let i = start; i <= end; i++) {
+      out.push(rowFor(i, i === current ? "current" : i < current ? "previous" : "next"));
     }
     return out;
   }
 
-  SGL.pipState = { clampIndex, windowItems, formatClock, progressFraction, slotModel };
+  // The three-slot view for the browser PiP and legacy native payload. Native
+  // multi-row output uses lineWindow directly; both start from the same active line
+  // and display rows.
+  function slotModel({ data, translation, active, synced, showNeighbors = true } = {}) {
+    const rows = lineWindow({ data, translation, active, synced, count: 3 });
+    const current = rows.find((row) => row.role === "current") || null;
+    const previous = rows.filter((row) => row.role === "previous").at(-1) || null;
+    const next = rows.find((row) => row.role === "next") || null;
+    const adapt = (row, show) =>
+      row
+        ? { show: !!show, text: row.text, translation: row.translation, index: row.index, empty: row.empty }
+        : { show: false, text: "♪", translation: "", index: null, empty: true };
+    return {
+      previous: adapt(previous, showNeighbors),
+      current: adapt(current, current?.show),
+      next: adapt(next, showNeighbors),
+    };
+  }
+
+  SGL.pipState = { clampIndex, windowItems, lineWindow, formatClock, progressFraction, slotModel };
 })();
