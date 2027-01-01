@@ -71,6 +71,8 @@ test("native window: Tauri config keeps transparency, no frame, top and the comp
   const win = tauri.app.windows[0];
   assert.equal(win.width, 420);
   assert.equal(win.height, 280);
+  assert.equal(win.minWidth, 160);
+  assert.equal(win.minHeight, 44);
   assert.equal(win.transparent, true);
   assert.equal(win.decorations, false);
   assert.equal(win.alwaysOnTop, true);
@@ -79,4 +81,8 @@ test("native window: Tauri config keeps transparency, no frame, top and the comp
   const nativeMain = readFileSync(new URL("../native/src/main.rs", import.meta.url), "utf8");
   assert.match(nativeMain, /WindowTypeHint::Dialog/);
   assert.match(nativeMain, /set_focus_on_map\(false\)/);
+  assert.match(nativeMain, /window\.json/);
+  const nativeUi = readFileSync(new URL("../native/ui/style.css", import.meta.url), "utf8");
+  assert.match(nativeUi, /\.card\.is-minimal/);
+  assert.match(readFileSync(new URL("../native/ui/index.html", import.meta.url), "utf8"), /card is-minimal/);
 });

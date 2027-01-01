@@ -30,7 +30,7 @@
     let sourceText = "";
     let statusText = "";
     let trackData = { title: "", artists: [] };
-    let settingsState = { opacity: 0.78, fontScale: 1 };
+    let settingsState = { opacity: 0.78, fontScale: 1, minimal: false };
     let noteState = null;
     let noteTimer = 0;
     let progressData = { position: 0, duration: 0, fraction: 0, time: "00:00" };
@@ -285,6 +285,7 @@
           opacity: settingsState.opacity,
           fontScale: settingsState.fontScale,
           showNeighbors: !!showNeighbors,
+          minimal: settingsState.minimal,
         },
       };
       if (viewKind === "synced") {
@@ -344,7 +345,7 @@
         track.title = [trackData.title, artistText].filter(Boolean).join(" · ");
         emit();
       },
-      setOptions({ opacity, fontScale, showNeighbors: neighbors } = {}) {
+      setOptions({ opacity, fontScale, showNeighbors: neighbors, minimal } = {}) {
         if (opacity != null) {
           settingsState.opacity = opacity;
           root.style.setProperty("--sgl-pip-opacity", String(opacity));
@@ -354,6 +355,7 @@
           root.style.setProperty("--sgl-pip-scale", String(fontScale));
         }
         if (neighbors != null) showNeighbors = !!neighbors;
+        if (minimal != null) settingsState.minimal = !!minimal;
         root.classList.toggle("is-no-neighbors", !showNeighbors);
         if ((mode === "ours" || mode === "mirror") && synced) renderSlots();
         emit();

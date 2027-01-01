@@ -41,6 +41,7 @@ test("defaults fill in anything not saved; old feature keys are ignored", async 
   const s = settings.get();
   assert.equal(s.translate, false);
   assert.equal(s.floatingOpacity, 78);
+  assert.equal(s.nativeMinimal, true);
   assert.equal(s.pipShowNeighbors, true);
   assert.equal(s.translateTo, "fr");
   for (const old of ["ambient", "karaoke", "textSize", "glow", "secretStars", "alwaysOurs"]) {
@@ -119,8 +120,12 @@ test("settings schema is limited to the 0.1 target", async () => {
   await settings.ready;
   assert.deepEqual(
     Array.from(items(settings), (i) => i.key).sort(),
-    ["extraSources", "floatingOpacity", "pipFontSize", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
+    ["extraSources", "floatingOpacity", "nativeMinimal", "pipFontSize", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
   );
+  const minimal = item(settings, "nativeMinimal");
+  assert.equal(minimal.default, true);
+  assert.match(minimal.label, /只显示当前歌词/);
+  assert.match(minimal.hint, /背景完全透明/);
   const opacity = item(settings, "floatingOpacity");
   assert.deepEqual([opacity.min, opacity.max, opacity.step], [35, 100, 5]);
   assert.equal(opacity.default, 78);

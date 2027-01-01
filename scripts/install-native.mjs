@@ -7,7 +7,7 @@
 // The default extension id is the id Chrome/Edge give the unpacked extension in this
 // repository. A packaged extension gets a different id; pass each one explicitly.
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,8 +102,12 @@ function install() {
 
   const from = sourceBinary();
   mkdirSync(INSTALL_DIR, { recursive: true });
-  copyFileSync(from, INSTALLED_BIN);
-  chmodSync(INSTALLED_BIN, 0o755);
+  // Replace atomically so an already running window (which holds the old executable
+  // open) keeps working; its next launch uses the new binary.
+  const staging = `${INSTALLED_BIN}.new-${process.pid}`;
+  copyFileSync(from, staging);
+  chmodSync(staging, 0o755);
+  renameSync(staging, INSTALLED_BIN);
 
   const manifest = hostManifest(INSTALLED_BIN, extensionIds);
   for (const { dir } of targets) {

@@ -70,6 +70,7 @@
   function render(next) {
     state = next || {};
     const settings = state.settings || {};
+    card.classList.toggle("is-minimal", settings.minimal === true);
     if (Number.isFinite(Number(settings.opacity))) {
       document.documentElement.style.setProperty("--pip-opacity", String(Math.min(1, Math.max(0, Number(settings.opacity)))));
     }
@@ -128,6 +129,13 @@
     settingsBtn.addEventListener("click", () => action({ type: "settings" }));
     noteBtn.addEventListener("click", () => action({ type: "note" }));
     head.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("button")) return;
+      tauri.core.invoke("drag_window").catch(() => {});
+    });
+    // In minimal mode the header is gone. Let the transparent background move the
+    // window; the lyric itself stays clickable.
+    card.addEventListener("pointerdown", (event) => {
+      if (!card.classList.contains("is-minimal")) return;
       if (event.button !== 0 || event.target.closest("button")) return;
       tauri.core.invoke("drag_window").catch(() => {});
     });

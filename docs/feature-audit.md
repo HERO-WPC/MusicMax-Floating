@@ -6,8 +6,9 @@ The upstream README describes a different file layout from the real 3.7.0 checko
 audit follows the code, not the README names. No file was removed based on its name alone.
 
 Post-audit update: the optional native floating window (Tauri 2 + Native Messaging) described
-in `DECISIONS.md` and `native/README.md` was added after this audit; the extension package
-still contains no native binary and never fetches lyrics from the native host.
+in `DECISIONS.md` and `native/README.md` was added after this audit; it defaults to a minimal
+transparent overlay and remembers its manually resized geometry. The extension package still
+contains no native binary and never fetches lyrics from the native host.
 
 ## Kept capabilities
 
@@ -20,7 +21,7 @@ still contains no native binary and never fetches lyrics from the native host.
 | Translation | `content/lang.js`, `content/main.js`, `content/spotify-lyrics.js` | Keep detection, Chrome Translator API status/download and all user-facing failure notes. |
 | Manual "Wrong lyrics?" | `content/picker.js`, `content/main.js`, background `search`/`choose`/`reset` | Keep. |
 | In-page big view and sidebar card | `content/view.js`, `content/card.js`, `content/lyrics.js` | Keep, simplified: no ambient, karaoke, romanization, share or fullscreen. |
-| Floating lyrics | `content/pip.js`, `background/native.js`, `content/native-window.js`, `native/` | Rewritten as a compact three-line browser window, plus the optional Tauri native window with Document PiP as fallback. |
+| Floating lyrics | `content/pip.js`, `background/native.js`, `content/native-window.js`, `native/` | Rewritten as a compact three-line browser window, plus the optional Tauri native window (default minimal transparent overlay) with Document PiP as fallback. |
 
 ## Removals and dependencies
 
@@ -38,10 +39,10 @@ still contains no native binary and never fetches lyrics from the native host.
 
 ## Settings after simplification
 
-Target keys: `translate`, `translateTo`, `extraSources`, `shortcuts`, `floatingOpacity`,
-`floatingOpacity`, `pipFontSize`, `pipShowNeighbors`, plus the existing master `enabled` and troubleshooting
-`verbose`. Unknown or obsolete saved keys are ignored at load time, so upgrading from an
-older install cannot fail startup. A reset action restores the defaults.
+Target keys: `translate`, `translateTo`, `extraSources`, `shortcuts`, `nativeMinimal`,
+`floatingOpacity`, `pipFontSize`, `pipShowNeighbors`, plus the existing master `enabled` and
+troubleshooting `verbose`. Unknown or obsolete saved keys are ignored at load time, so
+upgrading from an older install cannot fail startup. A reset action restores the defaults.
 
 ## Browser/build constraints checked
 
@@ -51,8 +52,11 @@ older install cannot fail startup. A reset action restores the defaults.
 - The extension package has no build step and contains no native binary. The native host is a
   separately built Tauri 2 app (`native/`) and is optional.
 - Document Picture-in-Picture remains the browser-managed fallback. The native window targets
-  transparency/frameless/always-on-top on Linux/X11; Hyprland stacking and compositor blur are
-  still compositor policy, and click-through is not claimed.
+  transparency/frameless/always-on-top on Linux/X11, defaults to a minimal overlay with only
+  the current lyric (and translation), and stores manual size/position in `window.json`.
+  Hyprland still draws its own decorations; removing them requires the documented
+  class-matched window rule. Stacking and compositor blur remain compositor policy, and
+  click-through is not claimed.
 - Unit tests cover Node-only logic. The browser PiP and the native host were checked live in
   Edge 158; real signed-in Spotify playback paths still need a Spotify profile.
 

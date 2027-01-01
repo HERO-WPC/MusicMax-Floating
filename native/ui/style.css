@@ -360,3 +360,87 @@ button {
     padding-bottom: 4px;
   }
 }
+
+/* Minimal overlay: no card, no chrome, only the current lyric (or the plain list when
+   there is no timing). The native window itself is transparent; the text gets a shadow
+   so it stays readable on light desktops. */
+.card.is-minimal {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.card.is-minimal .head,
+.card.is-minimal .track,
+.card.is-minimal .note,
+.card.is-minimal .progress,
+.card.is-minimal .foot,
+.card.is-minimal .line.is-previous,
+.card.is-minimal .line.is-next {
+  display: none !important;
+}
+
+.card.is-minimal .lyrics {
+  padding: 4px 10px;
+}
+
+.card.is-minimal .window {
+  gap: 0;
+}
+
+.card.is-minimal .line {
+  padding: 1px 4px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.card.is-minimal .line:hover:not(:disabled) {
+  background: transparent;
+}
+
+.card.is-minimal .line .orig,
+.card.is-minimal .line .trans,
+.card.is-minimal .plain-line .orig,
+.card.is-minimal .plain-line .trans,
+.card.is-minimal .status {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.8);
+}
+
+.card.is-minimal .line.is-current .orig {
+  font-size: calc(clamp(20px, 7.5vh, 48px) * var(--pip-scale));
+  line-height: 1.2;
+  color: #fff;
+}
+
+.card.is-minimal .line.is-current .trans {
+  margin-top: 0.18em;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: calc(clamp(13px, 3.2vh, 24px) * var(--pip-scale));
+}
+
+.card.is-minimal .plain {
+  gap: 2px;
+  text-align: center;
+}
+
+.card.is-minimal .plain-line {
+  padding: 1px 0;
+  border-bottom: 0;
+}
+
+.card.is-minimal .plain-line .orig {
+  font-size: calc(clamp(14px, 3.6vh, 26px) * var(--pip-scale));
+}
+
+.card.is-minimal .plain-line .trans {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: calc(clamp(12px, 2.6vh, 20px) * var(--pip-scale));
+}
+
+.card.is-minimal .status {
+  color: #fff;
+  font-size: calc(clamp(16px, 4vh, 28px) * var(--pip-scale));
+}

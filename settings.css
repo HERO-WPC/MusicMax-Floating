@@ -40,6 +40,13 @@
   color: #fff;
 }
 
+.sgs-hint {
+  margin: -4px 0 8px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* Toggle switch */
 .sgs-switch {
   position: relative;

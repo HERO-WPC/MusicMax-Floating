@@ -23,7 +23,7 @@ MusicMax Floating 保留 MusicMax 查找、同步和翻译缺失歌词的能力�
 - 保留“歌词不对？”手动搜索、手动选择和歌词缓存。
 - 根据 Spotify 的播放位置文本同步当前歌词行，支持暂停、恢复和拖动进度。
 - 使用 Edge/Chrome 内置翻译，在每行歌词下显示译文；目标语言可选。
-- 原生悬浮窗：透明、无地址栏、带置顶标志、初始 420×280，可拖动；显示上一句、当前句、下一句、当前句译文、来源和进度。
+- 原生悬浮窗：默认极简透明，只显示当前句（有译文时带译文）；关闭极简后显示完整卡片。可手动缩放并记住大小/位置，始终置顶、不抢焦点。
 - 未安装原生伴侣时，自动回退到 Document Picture-in-Picture 悬浮窗。
 - 对 Spotify 没有歌词的歌曲保留页面内歌词视图（放进 Spotify 的 Now Playing 视图，失败时覆盖在主区域）和侧栏歌词卡片。
 - 保留工具栏弹窗、已保存歌词统计和调试日志。
@@ -65,6 +65,21 @@ npm run native:install
 
 安装脚本会把原生程序装到 `~/.local/lib/musicmax-floating/`，并给 Edge、Chrome、Chromium 写入 Native Messaging host 清单。然后必须在 `edge://extensions` 点击一次 **重新加载**，并刷新 Spotify 标签页——旧的内容脚本没有新的桥接代码和 `nativeMessaging` 权限。
 
+> [!TIP]
+> **Hyprland：** 原生内容本身是透明的，但 Hyprland 仍会在窗口外侧画自己的边框、阴影和背景模糊。要真正只剩歌词，需要给稳定类名 `Musicmax-floating` 加一条窗口规则。Hyprland 0.57 的 Lua 配置示例：
+>
+> ```lua
+> hl.window_rule({
+>   name = "user-musicmax-native-transparent",
+>   match = { class = "^Musicmax-floating$" },
+>   border_size = 0,
+>   no_shadow = true,
+>   no_blur = true,
+> })
+> ```
+>
+> 本仓库不会自动改你的合成器配置。其他合成器需要关闭对应的窗口装饰。
+
 默认 host 清单按当前仓库路径计算 unpacked 扩展 ID。商店或换目录解压的扩展需要显式传入 ID：
 
 ```sh
@@ -82,8 +97,8 @@ npm run native:install -- --extension-id <扩展 ID>
 
 1. 在 Spotify Web 播放歌曲。
 2. Spotify 没有歌词时，播放栏里的麦克风按钮会亮起。点击它，或按 <kbd>L</kbd>，打开 MusicMax 歌词视图。
-3. 按 <kbd>P</kbd>，或点击 Spotify 麦克风旁的按钮，打开/关闭悬浮窗。安装了原生伴侣时优先打开原生窗口；没有安装时回退到 Document PiP。原生窗口内按 <kbd>Esc</kbd> 或 <kbd>P</kbd> 也可关闭。
-4. 从歌词视图的齿轮、浏览器工具栏的 MusicMax 图标，或悬浮窗的齿轮打开设置。悬浮窗的齿轮会打开工具栏弹窗。
+3. 按 <kbd>P</kbd>，或点击 Spotify 麦克风旁的按钮，打开/关闭悬浮窗。安装了原生伴侣时优先打开原生窗口；没有安装时回退到 Document PiP。原生窗口内按 <kbd>Esc</kbd> 或 <kbd>P</kbd> 也可关闭。极简模式下窗口内没有可见按钮。
+4. 从歌词视图的齿轮、浏览器工具栏的 MusicMax 图标，或完整卡片上的齿轮打开设置。极简模式下请使用工具栏的 MusicMax 图标。
 
 | 快捷键 | 作用 |
 | :---: | --- |
@@ -96,17 +111,20 @@ npm run native:install -- --extension-id <扩展 ID>
 
 ### 悬浮窗
 
-- **原生窗口（优先）：** 按 <kbd>P</kbd> 时，如果原生伴侣已安装，则启动一个独立的 Tauri 窗口。它没有 Edge 地址栏和标题栏，窗口背景真正透出桌面，圆角卡片为半透明深色，始终置顶、可拖动，初始大小为 420×280。
+- **原生窗口（优先）：** 按 <kbd>P</kbd> 时，如果原生伴侣已安装，则启动一个独立的 Tauri 窗口。**默认极简透明**：窗口背景真正透出桌面，只显示当前句（有译文时带译文），标题、前后句、进度和按钮全部隐藏；窗口没有地址栏和系统标题栏，始终置顶、不抢焦点，可拖动，也可从边缘手动缩放。默认大小为 420×280，最小 160×44；手动调整后，下次打开会恢复上次的大小和位置。
+- **完整卡片（可切换）：** 在设置里关闭“极简：只显示当前歌词（背景全透明）”，窗口会显示上一句/当前句/下一句、来源、进度和操作按钮，并按不透明度、字号和“显示前后句”设置渲染。
 - **浏览器回退：** 原生 host 缺失或启动失败时，自动使用 Document Picture-in-Picture。扩展包本身不包含原生二进制；必须在浏览器扩展页重新加载一次新版本才会带 `nativeMessaging` 权限。
 
-<p align="center"><img src="docs/native-window.png" alt="MusicMax 原生悬浮窗" width="420"></p>
+<p align="center"><img src="docs/native-minimal.png" alt="MusicMax 极简透明原生悬浮窗" width="420"><br><sub>极简模式手动缩小后：内容区只有当前句和译文，边框/阴影/模糊由 Hyprland 规则去掉。</sub></p>
+<p align="center"><img src="docs/native-window.png" alt="MusicMax 原生悬浮窗的完整卡片" width="420"><br><sub>关闭极简后的完整卡片。</sub></p>
 - 页面视图和悬浮窗共用 `content/lyrics-state.js` 的显示行，原生窗口和浏览器 PiP 又共用 `content/pip.js` 的 `slotModel`/`snapshot`，所以长前奏时当前行和译文不会错开一行。
 - 同步歌词显示上一句/当前句/下一句；无时间轴的歌词显示纯文本列表，不伪造高亮。
-- 来源有时间轴时，点击歌词行会跳转；镜像 Spotify 原生歌词时，点击会交给 Spotify 跳转。原生窗口把点击、设置和关闭动作发回扩展，复用浏览器 PiP 的同一套处理。
-- 面板不透明度、字号和是否显示前后句保存在设置中。原生窗口使用的是新的 `floatingOpacity` 键（默认 78）；旧版 `pipOpacity` 是针对不透明浏览器窗口调的值，不再沿用。
+- 来源有时间轴时，点击歌词行会跳转；镜像 Spotify 原生歌词时，点击会交给 Spotify 跳转。极简模式下当前句仍可点击。原生窗口把点击、设置和关闭动作发回扩展，复用浏览器 PiP 的同一套处理。
+- 极简开关、面板不透明度、字号和是否显示前后句保存在设置中。极简模式默认开启，背景完全不依赖不透明度；关闭极简后，`floatingOpacity`（默认 78，旧版 `pipOpacity` 不再沿用）才决定卡片背景的透明度。
+- 手动调整后的窗口大小和位置保存在 `~/.config/com.musicmax.floating/window.json`（Linux）；删除该文件即可恢复到默认的 420×280。
 - 旧版扩展没有 `nativeMessaging` 权限。安装原生 host 后，必须在浏览器扩展页点击“重新加载”，并刷新 Spotify 标签页。
 
-**原生窗口的限制：** 当前在 Linux + Edge/Chrome + Hyprland/X11 上验证。Hyprland 会把浮动窗口放在平铺窗口之上，但聚焦的全屏窗口或另一个浮动窗口仍可能盖住它；这是合成器的策略。没有鼠标穿透。桌面模糊取决于合成器设置。翻译首次下载语言包仍需要浏览器用户激活，在原生窗口里的点击不算浏览器激活；在 Spotify 页面或弹窗里的点击可以完成下载。
+**原生窗口的限制：** 当前在 Linux + Edge/Chrome + Hyprland/X11 上验证。Hyprland 会把浮动窗口放在平铺窗口之上，但聚焦的全屏窗口或另一个浮动窗口仍可能盖住它；这是合成器的策略。没有鼠标穿透。在 Hyprland 下要完全去掉合成器的边框、阴影和背景模糊，需要上面那条窗口规则；否则这些装饰会出现在透明内容之外。翻译首次下载语言包仍需要浏览器用户激活，在原生窗口里的点击不算浏览器激活；在 Spotify 页面或弹窗里的点击可以完成下载。
 
 **浏览器回退的已知限制：** Document PiP 仍由浏览器绘制，以下限制不会消失：
 

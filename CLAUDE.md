@@ -20,6 +20,12 @@ plain JavaScript with no build step; the optional native companion has its own R
   manifest and installs the binary. If the host is missing, Document PiP is the fallback.
 - The browser PiP and native window share `slotModel` and `pip.snapshot()`; do not give one
   surface its own intro-row or slot logic.
+- The native window defaults to the transparent minimal overlay (`nativeMinimal`, only the
+  current lyric and translation); the full card is a settings toggle. Manual size/position is
+  saved in the native app config's `window.json`. The browser PiP fallback remains card-only.
+- On Hyprland, the compositor's own border/shadow/blur need a documented window rule for the
+  `Musicmax-floating` class; the repo documents it but does not edit compositor configs. The
+  current KoolDots Lua setup has that rule. See `native/README.md`.
 - Native source is `native/` (Rust/Tauri); GTK dialog/type-hint and X11 selection are in
   `native/src/main.rs`. On Linux, X11/XWayland is used when `DISPLAY` is set.
 - The page view, card and floating window share the display rows from

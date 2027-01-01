@@ -22,10 +22,18 @@ MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的�
   降为 78%，可调范围 35–100%。
 - 明确记录浏览器限制：Edge/Wayland 的 Document PiP 外框、地址栏和窗口底色由浏览器
   绘制，CSS 无法让桌面真正透出或隐藏地址栏；这些限制仍适用于浏览器回退窗口。
-- 新增可选的原生悬浮窗伴侣：Tauri 2 + Native Messaging，真正透明、无边框、置顶、固定
-  420×280，不抢焦点；支持从自己窗口拖动、关闭、打开设置，以及点击歌词跳转。扩展在
+- 新增可选的原生悬浮窗伴侣：Tauri 2 + Native Messaging，真正透明、无系统标题栏、置顶、初始
+  420×280，可拖动和手动缩放，不抢焦点；支持关闭、打开设置，以及点击歌词跳转。扩展在
   host 缺失或启动失败时回退到 Document PiP。原生 host 需单独构建安装，扩展 zip 不包含
   原生二进制。
+- 原生窗口默认启用极简透明模式：只显示当前句（有译文时带译文），背景完全透明，隐藏
+  标题、前后句、进度、底部信息和按钮。关闭极简后恢复完整卡片，`floatingOpacity`、
+  字号和“显示前后句”只作用于完整卡片。
+- 原生窗口可以手动缩小到 160×44；大小和位置写入 `window.json`，下次打开自动恢复。
+- Hyprland 0.57 会在窗口外侧画自己的 2px 边框、阴影和背景模糊，仅靠网页 CSS 无法
+  去掉。要得到真正只剩歌词的窗口，需要给 `Musicmax-floating` 加一条窗口规则
+  （`border_size = 0`、`no_shadow = true`、`no_blur = true`）；仓库不会自动改用户的
+  合成器配置，具体写法见 README 和 `native/README.md`。
 - 原生窗口与浏览器回退共用 `slotModel` 和 `pip.snapshot()`，继续使用
   `lyrics-state.js` 的显示行，避免两套当前行/译文逻辑。
 - 面板不透明度改用新键 `floatingOpacity`（默认 78，旧 `pipOpacity` 不沿用），因为旧值

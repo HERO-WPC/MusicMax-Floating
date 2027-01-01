@@ -60,6 +60,13 @@
     {
       group: "悬浮窗",
       items: [
+        {
+          key: "nativeMinimal",
+          label: "极简：只显示当前歌词（背景全透明）",
+          type: "toggle",
+          default: true,
+          hint: "开启后原生窗口只显示当前歌词，背景完全透明；关闭后使用下面的不透明度、字号和前后句设置。",
+        },
         { key: "floatingOpacity", label: "面板不透明度", type: "range", min: 35, max: 100, step: 5, default: 78 },
         {
           key: "pipFontSize",
@@ -223,6 +230,7 @@
         row.append(control);
         controls.set(item.key, control);
         section.append(row);
+        if (item.hint) section.append(el("p", "sgs-hint", item.hint));
       }
       container.append(section);
     }

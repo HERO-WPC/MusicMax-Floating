@@ -8,9 +8,10 @@ Without it, the extension falls back to its Document Picture-in-Picture window.
 
 A Document PiP window is drawn by the browser: it stays opaque, keeps the browser's
 address/title bar, and cannot be forced to an exact size on every compositor. A native
-window can be transparent, frameless, always-on-top, exactly 420×280 and dragged from its
-own header. The extension still owns lyric lookup, timing, translations and settings; the
-window only renders the state it receives and sends back small actions.
+window can be transparent, frameless, always-on-top and resized down to a single lyric
+line. It opens at 420×280 with the minimal transparent layout by default and remembers
+manual size/position changes. The extension still owns lyric lookup, timing, translations
+and settings; the window only renders the state it receives and sends back small actions.
 
 ## Requirements
 
@@ -71,6 +72,26 @@ registering its listener; the host then sends `ready`, and the extension starts 
 state. A 100 ms tick from the host drives playback sync while the Spotify tab is hidden.
 The webview does not query Spotify, fetch lyrics or run a second lyric clock.
 
+## Minimal overlay and geometry
+
+`nativeMinimal` defaults to true. In minimal mode the card hides the header, track,
+neighbour lines, progress, footer and buttons, makes its background fully transparent, and
+renders only the current lyric (plus its translation when present). Untimed lyrics fall back
+to the plain list, and status/error messages stay visible because they are the only useful
+content in that state. The window can be resized down to 160×44; the current lyric remains
+clickable to seek. There are no visible controls in minimal mode, so settings open from the
+browser toolbar popup, and the extension's P shortcut or Esc (while the window has focus)
+closes it.
+
+Turning `nativeMinimal` off restores the full card, where `floatingOpacity` (default 78),
+`pipFontSize` and `pipShowNeighbors` take effect. The Document PiP fallback always uses its
+card layout; the minimal setting only affects the native window.
+
+The host saves `{ width, height, x, y }` to the Tauri app config directory
+(`window.json`, for example `~/.config/com.musicmax.floating/window.json`) while the user
+resizes or moves the window, and on exit. At launch it restores the size and, if the
+position still overlaps a monitor, the position. Delete the file to reset to 420×280.
+
 ## Linux / Hyprland notes
 
 - When an X server is available (`DISPLAY` set), the process forces the GTK X11 backend.
@@ -83,16 +104,33 @@ The webview does not query Spotify, fetch lyrics or run a second lyric clock.
 - Hyprland keeps floating windows above tiled/maximized windows. A focused fullscreen
   window or another floating window can still cover it; that is compositor policy, not an
   extension setting. There is no click-through mode.
-- The card's translucency is real window transparency. Desktop blur behind it depends on
-  the compositor (Hyprland's blur settings, for example); the app itself does not force
-  compositor blur.
+- The webview is transparent, but Hyprland still draws its own border, shadow and optionally
+  background blur around the window. On Hyprland 0.57 with the Lua config, add a rule for
+  the stable class:
+
+  ```lua
+  hl.window_rule({
+    name = "user-musicmax-native-transparent",
+    match = { class = "^Musicmax-floating$" },
+    border_size = 0,
+    no_shadow = true,
+    no_blur = true,
+  })
+  ```
+
+  `border_size` removes the 2px frame (the old `noborder` field is not available in 0.57),
+  `no_shadow` removes the drop shadow and `no_blur` keeps the transparent area from being
+  frosted. Reload the compositor config after adding it. The repository does not edit user
+  compositor configs; without the rule, decorations drawn outside the webview remain
+  visible. Other compositors need equivalent decoration-disabled window rules.
 
 ## Settings
 
-The extension still owns `floatingOpacity` (default 78, range 35–100), `pipFontSize` and
-`pipShowNeighbors`. The old browser-PiP `pipOpacity` key is ignored; its values were tuned
-against an opaque browser window. The native card reads the current opacity, so a value of
-100 makes the card fully opaque by definition.
+The extension still owns `nativeMinimal` (default true), `floatingOpacity` (default 78,
+range 35–100), `pipFontSize` and `pipShowNeighbors`. `nativeMinimal` selects the minimal
+transparent overlay described above; opacity, text size and neighbours only affect the
+full card. The old browser-PiP `pipOpacity` key is ignored; its values were tuned against
+an opaque browser window.
 
 If the native host is missing or cannot start, pressing <kbd>P</kbd> falls back to Document
 Picture-in-Picture. The page view, sidebar card and floating window still share the display
@@ -102,6 +140,10 @@ rows from `content/lyrics-state.js`.
 
 - No automatic launch at login: the host is started by the extension's P shortcut/button.
 - No mouse click-through: lyrics are clickable to seek.
+- Minimal mode has no in-window settings/close buttons; use the extension's toolbar popup
+  and P/Esc. The browser fallback is not a minimal transparent window.
+- The repository does not install compositor window rules; borderless/shadowless output on
+  Hyprland requires the rule documented above.
 - No Windows/macOS installer yet, and no Firefox host manifest yet.
 - The translator API still needs browser user activation for an initial language-pack
   download. A click inside the native window is not a browser activation; clicks in the

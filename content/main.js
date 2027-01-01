@@ -196,6 +196,7 @@
       opacity: Math.min(1, Math.max(0, opacity)),
       fontScale: PIP_SCALES[S.pipFontSize] || 1,
       showNeighbors: S.pipShowNeighbors !== false,
+      minimal: S.nativeMinimal !== false,
     });
     if (!on()) shutDown();
     if (prev === next) return;

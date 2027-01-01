@@ -34,6 +34,53 @@ Rejected: a native-only state machine, a second LRC parser or a second timer; se
 Affects: `content/pip-state.js`, `content/pip.js`, `content/native-window.js`,
 `content/main.js`, `native/ui/main.js`, `tests/pip-state.test.js`, `tests/native-window.test.js`.
 
+## The native window defaults to a minimal transparent overlay
+`nativeMinimal` (default true) makes the native webview transparent and hides the header,
+track, neighbour lines, progress, footer and buttons. Minimal mode renders only the current
+lyric plus its translation, falls back to the plain lyric list when no timeline exists, and
+keeps status/error text visible. The current lyric remains clickable. Turning the setting off
+restores the full card, and `floatingOpacity`, `pipFontSize` and `pipShowNeighbors` only
+affect that full card. The Document PiP fallback stays a card.
+Why: the requested form is a transparent overlay containing only the current lyric, with the
+window size chosen by dragging the window edge. A translucent card with its own chrome is the
+opposite of that, and opacity cannot make a card disappear when the user also wants manual
+sizing.
+Rejected: making the full card the default; hiding the native window's buttons while leaving
+the card background; giving the browser fallback a second minimal DOM; adding a second lyric
+clock or lookup path just for minimal mode.
+Affects: `content/settings.js`, `content/main.js`, `content/pip.js`, `native/ui/style.css`,
+`native/ui/main.js`, `native/ui/index.html`, `native/tauri.conf.json`, and tests.
+
+## The native window remembers its manually resized geometry
+The host saves `{ width, height, x, y }` to `window.json` in the Tauri app config directory
+(`~/.config/com.musicmax.floating/window.json` on Linux) after size/move events and on exit.
+On launch it restores the size and restores position only when it still overlaps a monitor.
+The minimum size is 160×44, enough for a single lyric line. Delete `window.json` to reset to
+the default 420×280.
+Why: the overlay's useful shape depends on the user's desktop and lyric length; forcing
+420×280 on every open would undo the manual resize the feature is meant to support.
+Rejected: relying on the compositor to remember geometry; persisting only size; persisting
+only the full-card mode; recreating the window from a fixed size on every open.
+Affects: `native/src/main.rs`, `native/tauri.conf.json`, `tests/native-window.test.js`,
+`native/README.md`, and README.
+
+## Hyprland compositor decorations need a documented class-matched rule
+Hyprland 0.57 draws its own 2px border, drop shadow and background blur even when the webview
+is transparent. The documented rule matches the stable class `Musicmax-floating` and sets
+`border_size = 0`, `no_shadow = true`, `no_blur = true`. The runtime `border_size` property
+alone did not remove the visible frame; the window rule evaluated at creation did. The
+repository does not edit user compositor configs; the rule is a documented setup step.
+Why: CSS cannot remove compositor-drawn decorations, and other compositors implement the
+same responsibility differently. Making this an explicit, optional setup step avoids a
+hidden requirement while still allowing a fully text-only overlay.
+Rejected: changing the global `general:border_size` (it would affect every window);
+auto-editing user compositor configs; claiming the app can guarantee a borderless window on
+every compositor; using `no_border`, which is not a valid 0.57 rule field in the tested
+configuration.
+Affects: `native/README.md`, README, `docs/browser-check.md`, `docs/feature-audit.md`; the
+KoolDots Lua user config was updated locally for this environment. A different compositor or
+configuration needs the equivalent window-decoration setting.
+
 ## The native card uses a fresh floatingOpacity setting
 `floatingOpacity` (default 78, range 35–100) replaces `pipOpacity`. Existing saved
 `pipOpacity` values are ignored by the known-key filter. The native card uses the new value;

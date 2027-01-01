@@ -16,7 +16,7 @@ Date: 2027-01-02
 ### Node suite and packaging
 
 - `npm test`: **122 passed, 0 failed**.
-- `npm run package`: 42 files per archive; Chromium 85.2 KB, Firefox 85.3 KB.
+- `npm run package`: 42 files per archive; Chromium 85.4 KB, Firefox 85.5 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
 
@@ -99,6 +99,25 @@ host installation, above-fullscreen stacking, and clicking a native lyric/note b
 way back into a real seek/translation. The click handler is the same `pip.pressSlot` used by
 the browser PiP; the background relay's action forwarding is unit-tested.
 
+### Native minimal overlay, geometry and Hyprland border rule
+
+Additional checks after the minimal-overlay change (same day):
+
+- With a temporary `XDG_CONFIG_HOME`, the native window rendered in minimal mode with only
+  the current lyric and its translation; the card background was transparent.
+- The host resized the window to 420×100, moved it to `[900, 300]`, and wrote
+  `window.json`. A second launch with the same temporary config restored both the size and
+  position. The test window was then closed.
+- Hyprland's class rule for `Musicmax-floating` was set to
+  `border_size = 0, no_shadow = true, no_blur = true`. A fresh window reported those effective
+  values with `hyprctl getprop`; the 12-pixel-margin screenshot showed no cyan border, drop
+  shadow or background blur. Before the rule, the same capture showed the 2px active border.
+- The Lua rule uses `border_size`; in this Hyprland 0.57.2 build the `no_border` rule field was
+  rejected as unknown and is not used.
+- `npm test` still reported **122 passed, 0 failed**.
+
+<p align="center"><img src="native-minimal.png" alt="MusicMax minimal transparent native window" width="420"></p>
+
 ### Edge 158, headed on Hyprland 0.57.2
 
 A separate test profile was launched on Wayland. The extension and the actual Document
@@ -154,8 +173,9 @@ flow; it needs a Widevine-capable browser and a Spotify login.
 
 The verified requirements now include: extension load, the focused settings and popup/welcome
 cleanup, the absence of removed features from the manifest, browser fallback PiP rendering,
-the native window's real transparency, compact size, focus behavior, drag, state rendering,
-translation display and open/close lifecycle. Hyprland keeps the floating native window above
-tiled windows, not above a focused fullscreen window or another floating window; that stacking
-and compositor blur are still compositor policy. Firefox, Chrome and Windows/macOS native runs
-remain unverified.
+the native window's real transparency, minimal overlay, focus behavior, drag, resize and
+geometry persistence, state rendering, translation display and open/close lifecycle. A
+class-matched Hyprland window rule removes the compositor's own border, shadow and blur.
+Hyprland keeps the floating native window above tiled windows, not above a focused fullscreen
+window or another floating window; that stacking remains compositor policy. Firefox, Chrome
+and Windows/macOS native runs remain unverified.
