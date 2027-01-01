@@ -100,7 +100,7 @@ export function createLookup({ sources, log, now = Date.now }) {
     const result = pick
       ? { status: "found", ...pick }
       : errors === sources.length
-        ? { status: "error", error: "every lyrics source failed" }
+        ? { status: "error", error: "所有歌词源都失败了" }
         : { status: "notFound" };
     // Copy: sources we didn't wait for may still append to `trace` later.
     return { result, trace: trace.slice(), errors };
@@ -137,7 +137,7 @@ export function createLookup({ sources, log, now = Date.now }) {
 
   async function fetchCandidate(c) {
     const src = byName[c.source];
-    if (!src) throw new Error(`unknown source ${c.source}`);
+    if (!src) throw new Error(`未知歌词源：${c.source}`);
     const res = await src.fetchLyrics(c);
     return res && { ...res, duration: res.duration ?? c.duration ?? null };
   }

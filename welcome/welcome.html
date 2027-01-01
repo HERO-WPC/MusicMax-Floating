@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Welcome to MusicMax Floating</title>
+    <title>欢迎使用 MusicMax Floating</title>
     <link rel="icon" href="../icons/icon32.png" />
     <link rel="stylesheet" href="../settings.css" />
     <link rel="stylesheet" href="welcome.css" />
@@ -14,71 +14,71 @@
     <main>
       <header class="hero">
         <img src="../icons/icon128.png" alt="" width="72" height="72" />
-        <h1>MusicMax Floating is ready</h1>
-        <p>Play a song on Spotify Web and MusicMax finds the lyrics Spotify is missing, then shows them in a compact floating window.</p>
-        <a class="cta" id="openSpotify" href="https://open.spotify.com" target="_blank" rel="noopener">Open Spotify Web</a>
+        <h1>MusicMax Floating 已就绪</h1>
+        <p>在 Spotify Web 播放歌曲，MusicMax 会找出 Spotify 缺失的歌词，并显示在紧凑的悬浮窗口中。</p>
+        <a class="cta" id="openSpotify" href="https://open.spotify.com" target="_blank" rel="noopener">打开 Spotify Web</a>
       </header>
 
-      <section class="steps" aria-label="How to use MusicMax">
+      <section class="steps" aria-label="如何使用 MusicMax">
         <article class="step">
           <span class="num">1</span>
-          <h2>Play any song</h2>
-          <p>On <b>open.spotify.com</b>. When Spotify says it has no lyrics, MusicMax looks them up for you.</p>
+          <h2>播放任意歌曲</h2>
+          <p>在 <b>open.spotify.com</b> 上播放。Spotify 提示没有歌词时，MusicMax 会帮你查找。</p>
         </article>
         <article class="step">
           <span class="num">2</span>
-          <h2>Click the mic</h2>
-          <p>The lyrics button in the player bar works again. Or press <kbd>L</kbd>. Click any line to jump the song there.</p>
+          <h2>点击麦克风</h2>
+          <p>播放栏里的歌词按钮会重新可用，也可以按 <kbd>L</kbd>。点击歌词行可以跳到对应位置。</p>
         </article>
         <article class="step">
           <span class="num">3</span>
-          <h2>Float the lyrics</h2>
-          <p>Press <kbd>P</kbd> or use the button next to Spotify's mic. The compact window shows the current line, translation and neighbouring lines.</p>
+          <h2>打开悬浮歌词</h2>
+          <p>按 <kbd>P</kbd>，或点击 Spotify 麦克风旁的按钮。紧凑窗口会显示当前句、翻译和前后句。</p>
         </article>
       </section>
 
       <section class="card" aria-labelledby="optionsTitle">
-        <h2 id="optionsTitle">Two things you might want</h2>
+        <h2 id="optionsTitle">两个可选设置</h2>
 
         <div class="sgs-row featured">
           <span class="sgs-label">
-            <b>Find more lyrics with Genius &amp; NetEase</b> <span class="beta">recommended</span><br />
-            <small>Checked when the open lyrics library has nothing. Your browser asks you to allow them once.</small>
+            <b>用 Genius 和网易云音乐查找更多歌词</b> <span class="beta">推荐</span><br />
+            <small>当开放的歌词库没有结果时会继续搜索。浏览器只会询问一次授权。</small>
           </span>
-          <button id="extraSources" class="sgs-switch" role="switch" type="button" aria-label="Find more lyrics with Genius and NetEase"></button>
+          <button id="extraSources" class="sgs-switch" role="switch" type="button" aria-label="用 Genius 和网易云音乐查找更多歌词"></button>
         </div>
 
         <div class="sgs-row">
           <span class="sgs-label">
-            <b>Show a translation under each line</b><br />
-            <small>Done on your computer by Chrome's built-in translator.</small>
+            <b>在每行歌词下显示翻译</b><br />
+            <small>由浏览器内置翻译功能在本机完成。</small>
           </span>
-          <button id="translate" class="sgs-switch" role="switch" type="button" aria-label="Show a translation under each line"></button>
+          <button id="translate" class="sgs-switch" role="switch" type="button" aria-label="在每行歌词下显示翻译"></button>
         </div>
 
         <div class="sgs-row" id="langRow">
-          <span class="sgs-label">Translate to</span>
-          <select id="translateTo" class="sgs-select" aria-label="Translate to"></select>
+          <span class="sgs-label">翻译为</span>
+          <select id="translateTo" class="sgs-select" aria-label="翻译为"></select>
         </div>
 
         <p class="saved" id="saved" aria-live="polite"></p>
       </section>
 
       <section class="tips">
-        <p><kbd>L</kbd> lyrics · <span data-needs-popout><kbd>P</kbd> floating window · </span><kbd>Esc</kbd> close</p>
-        <p class="muted">MusicMax only sends the song title, artist and length to the lyrics services. No account, no tracking.</p>
+        <p><kbd>L</kbd> 歌词 · <span data-needs-popout><kbd>P</kbd> 悬浮窗 · </span><kbd>Esc</kbd> 关闭</p>
+        <p class="muted">MusicMax 只向歌词服务发送歌名、歌手和时长。没有账号，也没有追踪。</p>
       </section>
 
       <footer>
-        <a href="https://github.com/Allouche-Adam/MusicMax" target="_blank" rel="noopener">Upstream MusicMax</a>
+        <a href="https://github.com/Allouche-Adam/MusicMax" target="_blank" rel="noopener">上游 MusicMax</a>
         <span aria-hidden="true">·</span>
-        <a href="https://github.com/Allouche-Adam/MusicMax/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+        <a href="https://github.com/Allouche-Adam/MusicMax/blob/main/LICENSE" target="_blank" rel="noopener">许可证</a>
       </footer>
     </main>
 
     <!-- More below the fold (the options): goes away once you scroll. -->
     <div class="more-below is-gone" id="moreBelow">
-      <button type="button" aria-label="Scroll down for more">
+      <button type="button" aria-label="向下滚动查看更多">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
     </div>

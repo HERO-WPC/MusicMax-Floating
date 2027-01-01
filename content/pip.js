@@ -28,14 +28,14 @@
 
     const root = el("div", "sgl-pip");
     root.setAttribute("role", "region");
-    root.setAttribute("aria-label", "MusicMax floating lyrics");
+    root.setAttribute("aria-label", "MusicMax 悬浮歌词");
 
     const head = el("div", "sgl-pip-head");
     const brand = el("div", "sgl-pip-brand", "MUSICMAX");
     const actions = el("div", "sgl-pip-actions");
-    const gearBtn = iconButton("gear", "Open MusicMax settings", () => onSettings?.());
-    const returnBtn = iconButton("return", "Back to Spotify", () => (onReturn ? onReturn() : close()));
-    const closeBtn = iconButton("close", "Close floating lyrics", () => close());
+    const gearBtn = iconButton("gear", "打开 MusicMax 设置", () => onSettings?.());
+    const returnBtn = iconButton("return", "返回 Spotify", () => (onReturn ? onReturn() : close()));
+    const closeBtn = iconButton("close", "关闭悬浮歌词", () => close());
     actions.append(gearBtn, returnBtn, closeBtn);
     head.append(brand, actions);
 
@@ -74,7 +74,7 @@
 
     const bar = el("div", "sgl-pip-progress");
     bar.setAttribute("role", "progressbar");
-    bar.setAttribute("aria-label", "Playback progress");
+    bar.setAttribute("aria-label", "播放进度");
     bar.setAttribute("aria-valuemin", "0");
     bar.setAttribute("aria-valuemax", "100");
     const fill = el("i");
@@ -161,7 +161,7 @@
         setTranslation(slot.trans, entry ? trans[entry.index] : "", original);
         slot.button.dataset.index = entry ? String(entry.index) : "";
         slot.button.disabled = !entry || !clickable(entry.index);
-        slot.button.setAttribute("aria-label", entry ? original : "No current lyric");
+        slot.button.setAttribute("aria-label", entry ? original : "暂无当前歌词");
       }
     }
 
@@ -196,13 +196,13 @@
       active = -2;
       setSource("");
       if (loading || !result) {
-        showStatus("Loading lyrics…");
+        showStatus("正在加载歌词…");
         return;
       }
       if (result.status === "found") {
         lines = result.lines || [];
         synced = !!result.synced;
-        setSource(result.source ? `${result.source}${result.manual ? " · picked" : ""}` : "");
+        setSource(result.source ? `${SGL.sourceName(result.source)}${result.manual ? " · 手动" : ""}` : "");
         if (synced) {
           showWindow();
           renderSlots();
@@ -212,8 +212,8 @@
         }
         return;
       }
-      if (result.status === "error") showStatus(`Couldn't load lyrics: ${result.error}`);
-      else showStatus("No lyrics found for this song.");
+      if (result.status === "error") showStatus(`无法加载歌词：${result.error}`);
+      else showStatus("没有找到这首歌的歌词。");
     }
 
     // Spotify's own lines (no timing in the page). Highlight follows Spotify's active
@@ -322,7 +322,7 @@
 
     async function open() {
       if (!supported) {
-        const err = new Error("Document Picture-in-Picture is not supported in this browser");
+        const err = new Error("当前浏览器不支持文档画中画");
         err.name = "NotSupportedError";
         throw err;
       }
@@ -338,7 +338,8 @@
       link.rel = "stylesheet";
       link.href = chrome.runtime.getURL("content.css");
       doc.head.append(link);
-      doc.title = "MusicMax Floating";
+      doc.documentElement.lang = "zh-CN";
+      doc.title = "MusicMax 悬浮歌词";
       doc.body.className = "sgl-pip-body";
       doc.body.append(root);
       bindWindowEvents();

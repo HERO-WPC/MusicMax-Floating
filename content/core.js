@@ -15,6 +15,11 @@
     return n;
   };
 
+  // Provider ids stay stable in cached results and source matching; only the visible
+  // label is localized.
+  const SOURCE_NAMES = { LRCLIB: "LRCLIB", Genius: "Genius", NetEase: "网易云音乐", Spotify: "Spotify" };
+  SGL.sourceName = (source) => SOURCE_NAMES[source] || source || "";
+
   const ICONS = {
     expand: "M9 1h6v6h-1.5V3.56L9.53 7.53 8.47 6.47l3.97-3.97H9V1zM1 9h1.5v3.44l3.97-3.97 1.06 1.06-3.97 3.97H7V15H1V9z",
     collapse: "M15 2.06 11.06 6H14v1.5H8.5V2H10v2.94L13.94 1 15 2.06zM1 13.94 4.94 10H2V8.5h5.5V14H6v-2.94L2.06 15 1 13.94z",

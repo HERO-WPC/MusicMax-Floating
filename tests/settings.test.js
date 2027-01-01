@@ -134,3 +134,16 @@ test("reset restores every default, including the master switch", async () => {
   assert.equal(s.enabled, true);
   assert.equal(store.settings.pipOpacity, 88);
 });
+
+test("settings UI is Simplified Chinese", async () => {
+  const { settings } = setup();
+  await settings.ready;
+  assert.deepEqual(
+    Array.from(settings.SCHEMA, (group) => group.group),
+    ["歌词", "悬浮窗", "快捷键"]
+  );
+  assert.equal(item(settings, "translate").label, "在每行歌词下显示翻译");
+  assert.equal(item(settings, "pipShowNeighbors").label, "显示上一句和下一句");
+  assert.match(item(settings, "extraSources").label, /Genius 和网易云音乐/);
+  assert.equal(settings.LANGUAGES.find(([code]) => code === "zh")[1], "中文（简体）");
+});

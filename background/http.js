@@ -2,7 +2,7 @@
 
 export class HttpError extends Error {
   constructor(status, url) {
-    super(`HTTP ${status} from ${new URL(url).host}`);
+    super(`请求 ${new URL(url).host} 失败（HTTP ${status}）`);
     this.status = status;
   }
 }
@@ -18,7 +18,12 @@ export function createHttp(fetchImpl = (...a) => fetch(...a), { timeoutMs = 8000
       // TypeError: fetch's "Failed to fetch", a brief connection failure.
       if (!RETRYABLE.has(err.status) && !(err instanceof TypeError)) throw err;
       await new Promise((r) => setTimeout(r, retryDelayMs));
-      return attempt(url, opts); // one retry
+      try {
+        return await attempt(url, opts); // one retry
+      } catch (again) {
+        if (again instanceof TypeError) throw new Error(`无法连接 ${new URL(url).host}`);
+        throw again;
+      }
     }
   }
 
@@ -30,7 +35,7 @@ export function createHttp(fetchImpl = (...a) => fetch(...a), { timeoutMs = 8000
       if (!res.ok) throw new HttpError(res.status, url);
       return res;
     } catch (err) {
-      if (err?.name === "AbortError") throw new Error(`timed out after ${timeoutMs / 1000}s (${new URL(url).host})`);
+      if (err?.name === "AbortError") throw new Error(`请求 ${new URL(url).host} 超时（${timeoutMs / 1000} 秒）`);
       throw err;
     } finally {
       clearTimeout(timer);

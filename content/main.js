@@ -14,7 +14,7 @@
   const html = document.documentElement;
   const langName = (code) => {
     try {
-      return new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+      return new Intl.DisplayNames(["zh-CN"], { type: "language" }).of(code);
     } catch {
       return code;
     }
@@ -79,7 +79,7 @@
   });
   // Pop-out button in the player bar, next to Spotify's mic: there whether or not the
   // song's lyrics are ours. Spotify re-renders the bar, so it's put back when it goes.
-  const barBtn = SGL.iconButton("popout", "Floating lyrics (P)", () => togglePip());
+  const barBtn = SGL.iconButton("popout", "悬浮歌词（P）", () => togglePip());
   barBtn.classList.add("sgl-bar-btn");
   function placeBarButton() {
     const mic = spotify.micButton();
@@ -91,7 +91,7 @@
   async function togglePip() {
     if (!on()) return;
     if (!pip.supported) {
-      SGL.flash("Floating lyrics need Chromium's Document Picture-in-Picture. Update Edge or Chrome.");
+      SGL.flash("悬浮歌词需要 Chromium 的 Document Picture-in-Picture。请更新 Edge 或 Chrome。");
       return;
     }
     if (pip.isOpen()) {
@@ -104,7 +104,7 @@
       await pip.open();
     } catch (err) {
       log.warn("pip", `pop-out refused: ${err.message}`);
-      SGL.flash(`Couldn't open floating lyrics: ${err.message}`);
+      SGL.flash(`无法打开悬浮歌词：${err.message}`);
     } finally {
       openingPip = false;
     }
@@ -194,7 +194,7 @@
     } else {
       pip.setTrack({ title: "", artists: [] });
       pip.render({ result: null, loading: false });
-      pip.setStatus("Play a song on Spotify.");
+      pip.setStatus("请在 Spotify 中播放歌曲。");
     }
     mirrored = "";
     mirroredNote = "";
@@ -215,10 +215,10 @@
   }
 
   const TRANSLATION_FAILURES = {
-    stalled: "Chrome's translator download stopped. Check your connection or VPN.",
-    network: "Chrome couldn't download its translator. Check your connection or VPN.",
-    blocked: "Chrome didn't allow the translator to start.",
-    failed: "The translation didn't work this time.",
+    stalled: "翻译模型下载中断，请检查网络或代理。",
+    network: "无法下载浏览器翻译模型，请检查网络或代理。",
+    blocked: "浏览器不允许启动翻译。",
+    failed: "这次翻译没有成功。",
   };
 
   // Every outcome of a translation attempt says so: nothing ends in silence.
@@ -233,34 +233,40 @@
     // A click in the pop-out counts in the pop-out's window, not in this one.
     const clicked = [window, pip.window()].find((w) => w?.navigator.userActivation?.isActive);
     const step = SGL.lang.translationStep({ from: lang, to, status, activated: !!clicked });
-    if (step === "unknown-language") return { note: { text: "Couldn't tell which language this song is in, so it can't be translated." } };
-    if (step === "same-language") return { note: { text: `This song is already in ${langName(to)}.`, brief: true } };
+    if (step === "unknown-language") return { note: { text: "无法判断这首歌的语言，暂时不能翻译。" } };
+    if (step === "same-language") return { note: { text: `这首歌已经是${langName(to)}了。`, brief: true } };
     if (step === "no-translator") {
-      return { note: { text: SGL.firefox ? "Firefox has no built-in translator that extensions can use." : "This browser has no built-in translator. Updating Chrome should add it." } };
+      return {
+        note: {
+          text: SGL.firefox
+            ? "Firefox 无法使用扩展的内置翻译功能。"
+            : "当前浏览器没有可用的内置翻译功能，请更新 Edge 或 Chrome。",
+        },
+      };
     }
-    if (step === "pair-unavailable") return { note: { text: `Chrome can't translate ${langName(lang)} to ${langName(to)}.` } };
+    if (step === "pair-unavailable") return { note: { text: `浏览器无法将${langName(lang)}翻译为${langName(to)}。` } };
     if (step === "needs-download") {
       return {
         note: {
-          text: `Translating from ${langName(lang)} needs a one-time download by Chrome (it then works offline).`,
-          button: "Download and translate",
+          text: `从${langName(lang)}翻译需要一次性下载语言包（下载后可离线使用）。`,
+          button: "下载并翻译",
         },
       };
     }
 
-    onNote({ text: `Translating from ${langName(lang)}…` });
+    onNote({ text: `正在从${langName(lang)}翻译…` });
     try {
       const trans = await SGL.lang.translateLines(texts, lang, to, {
         api: clicked?.Translator,
         onProgress: (p) => {
-          if (!stale()) onNote({ text: `Downloading Chrome's ${langName(lang)} translator… ${Math.round(p * 100)}%` });
+          if (!stale()) onNote({ text: `正在下载${langName(lang)}语言包… ${Math.round(p * 100)}%` });
         },
       });
       track.trans[key] = trans;
       return { trans };
     } catch (err) {
       log.warn("translate", `${lang}→${to} failed: ${err.name}: ${err.message}`);
-      return { note: { text: TRANSLATION_FAILURES[SGL.lang.translationFailure(err)], button: "Try again" } };
+      return { note: { text: TRANSLATION_FAILURES[SGL.lang.translationFailure(err)], button: "重试" } };
     }
   }
 
@@ -379,7 +385,7 @@
       } else mirroredNote = "";
       pip.setActive(active);
     } else if (spotify.micButton()?.disabled === false && !found()) {
-      pip.setStatus("Spotify has lyrics for this song. Open them in Spotify to see them here.");
+      pip.setStatus("Spotify 有这首歌的歌词，请先在 Spotify 中打开。");
     }
   }
 

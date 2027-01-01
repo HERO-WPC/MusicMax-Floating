@@ -3,10 +3,10 @@
 // so they stay silent. Used by the popup and the background worker.
 globalThis.MUSICMAX_NEWS = {
   id: "0.1",
-  intro: "A smaller, focused MusicMax.",
+  intro: "更小、更专注的 MusicMax。",
   items: [
-    "New compact floating window: previous, current and next line with translation",
-    "Settings now focus on lyrics, translation, sources and the floating window",
-    "Removed ambient light, karaoke, romanization, sharing and fullscreen",
+    "全新紧凑悬浮窗：上一句、当前句、下一句和翻译",
+    "设置精简为歌词、翻译、来源和悬浮窗",
+    "移除环境光、卡拉 OK、罗马音、分享和全屏",
   ],
 };

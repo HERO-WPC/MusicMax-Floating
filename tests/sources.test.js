@@ -98,7 +98,7 @@ test("Genius: search maps hits, Cloudflare block surfaces as a readable error", 
   assert.equal(hits[0].ref, "https://genius.com/a");
 
   const blocked = createGenius(http({ "api/search/song": { status: 403, body: "<html>Just a moment...</html>" } }));
-  await assert.rejects(blocked.search({ q: "x" }), /HTTP 403 from genius\.com/);
+  await assert.rejects(blocked.search({ q: "x" }), /请求 genius\.com 失败（HTTP 403）/);
 });
 
 test("Genius: HTML instead of JSON is an error, not a crash elsewhere", async () => {
@@ -112,7 +112,7 @@ test("http: slow servers time out with a clear message", async () => {
       new Promise((_, reject) => signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })))),
     { timeoutMs: 50 }
   );
-  await assert.rejects(slow.json("https://lrclib.net/api/search?q=x"), /timed out after 0.05s \(lrclib\.net\)/);
+  await assert.rejects(slow.json("https://lrclib.net/api/search?q=x"), /请求 lrclib\.net 超时（0\.05 秒）/);
 });
 
 test("http: a 503 is retried once, then succeeds", async () => {
@@ -140,7 +140,7 @@ test("http: network failure passes through", async () => {
   const down = createHttp(async () => {
     throw new TypeError("Failed to fetch");
   });
-  await assert.rejects(down.json("https://genius.com/x"), /Failed to fetch/);
+  await assert.rejects(down.json("https://genius.com/x"), /无法连接 genius\.com/);
 });
 
 test("http: a brief connection failure is retried once", async () => {

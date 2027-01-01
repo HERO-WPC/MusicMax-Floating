@@ -173,7 +173,9 @@ const handlers = {
   // The user picked lyrics by hand: remember them for good (pinned).
   choose: async ({ track, candidate }) => {
     const key = trackKey(track);
-    if (candidate.source !== "LRCLIB" && !(await extraOn())) return { error: "turn on Genius & NetEase in settings first" };
+    if (candidate.source !== "LRCLIB" && !(await extraOn())) {
+      return { error: "请先在设置中开启 Genius 和网易云音乐" };
+    }
     const res = await all.fetchCandidate(candidate);
     if (!res) {
       log.info("choose", `${label(track)}: ${candidate.source} "${candidate.title}" has no lyrics`);

@@ -182,7 +182,7 @@ test("queryOverlap works with non-Latin queries", () => {
 
 test("fetchCandidate: unknown source is a clear error", async () => {
   const lookup = createLookup({ log: quietLog, sources: [source("Genius")] });
-  await assert.rejects(lookup.fetchCandidate({ source: "Nope" }), /unknown source/);
+  await assert.rejects(lookup.fetchCandidate({ source: "Nope" }), /未知歌词源/);
 });
 
 test("describe gives a one-line summary", () => {

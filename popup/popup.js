@@ -57,7 +57,7 @@ chrome.storage.session
     if (!row) return;
     row.scrollIntoView({ block: "center" });
     row.classList.add("is-focus");
-    if (popupFocus === "extraSources" && !settings.get().extraSources) toast("Turn this on, then click Allow");
+    if (popupFocus === "extraSources" && !settings.get().extraSources) toast("开启后点击“允许”");
   })
   .catch(() => {});
 
@@ -71,7 +71,7 @@ async function showStats() {
 $("clear").addEventListener("click", async () => {
   await send({ type: "clearCache" });
   await showStats();
-  toast("Saved lyrics cleared");
+  toast("已清除保存的歌词");
 });
 
 $("copy").addEventListener("click", async () => {
@@ -81,12 +81,12 @@ $("copy").addEventListener("click", async () => {
     (e) => `${e.t} ${e.level.toUpperCase().padEnd(5)} [${e.scope}] ${e.msg}${e.data !== undefined ? " " + JSON.stringify(e.data) : ""}`
   );
   await navigator.clipboard.writeText(header + lines.join("\n"));
-  toast(`Copied ${entries.length} log lines`);
+  toast(`已复制 ${entries.length} 行日志`);
 });
 
 $("clearLog").addEventListener("click", async () => {
   await send({ type: "clearLog" });
-  toast("Log cleared");
+  toast("日志已清除");
 });
 
 const syncVerbose = (s) => $("verbose").setAttribute("aria-checked", String(!!s.verbose));
@@ -95,7 +95,7 @@ settings.ready.then(() => syncVerbose(settings.get()));
 $("verbose").addEventListener("click", async () => {
   const on = !settings.get().verbose;
   await settings.set("verbose", on);
-  toast(on ? "Detailed logging on" : "Detailed logging off");
+  toast(on ? "已开启详细日志" : "已关闭详细日志");
 });
 
 showStats();
@@ -104,16 +104,16 @@ showStats();
 function syncPower(s) {
   const off = s.enabled === false;
   document.body.classList.toggle("is-off", off);
-  $("power").textContent = off ? "Turn MusicMax back on" : "Turn off MusicMax";
+  $("power").textContent = off ? "重新开启 MusicMax" : "关闭 MusicMax";
   $("powerNote").textContent = off
-    ? "MusicMax is off. Spotify is untouched."
-    : "Spotify will work as if MusicMax weren't installed.";
-  $("version").textContent = off ? "OFF" : `v${chrome.runtime.getManifest().version}`;
+    ? "MusicMax 已关闭，Spotify 不受影响。"
+    : "Spotify 会像未安装 MusicMax 一样工作。";
+  $("version").textContent = off ? "已关闭" : `v${chrome.runtime.getManifest().version}`;
 }
 settings.onChange(syncPower);
 settings.ready.then(() => syncPower(settings.get()));
 $("power").addEventListener("click", async () => {
   const off = settings.get().enabled !== false;
   await settings.set("enabled", !off);
-  toast(off ? "MusicMax turned off" : "MusicMax is back on");
+  toast(off ? "MusicMax 已关闭" : "MusicMax 已开启");
 });

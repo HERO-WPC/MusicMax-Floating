@@ -45,7 +45,7 @@ settings.ready.then(() => sync(settings.get()));
 let savedTimer = 0;
 async function save(key, value) {
   await settings.set(key, value);
-  $("saved").textContent = "Saved. It applies right away in Spotify.";
+  $("saved").textContent = "已保存，会立即在 Spotify 中生效。";
   clearTimeout(savedTimer);
   savedTimer = setTimeout(() => ($("saved").textContent = ""), 2500);
 }

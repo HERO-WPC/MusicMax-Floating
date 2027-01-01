@@ -12,23 +12,23 @@
     root.hidden = true;
 
     const head = el("div", "sgl-picker-head");
-    head.append(el("h2", "sgl-picker-title", "Find the right lyrics"), iconButton("close", "Close", () => close()));
+    head.append(el("h2", "sgl-picker-title", "查找正确的歌词"), iconButton("close", "关闭", () => close()));
 
     const form = el("form", "sgl-picker-form");
     const input = el("input", "sgl-picker-input");
     input.type = "search";
-    input.placeholder = "Artist and song title";
-    input.setAttribute("aria-label", "Search lyrics");
-    const go = el("button", "sgl-more", "Search");
+    input.placeholder = "歌手和歌名";
+    input.setAttribute("aria-label", "搜索歌词");
+    const go = el("button", "sgl-more", "搜索");
     go.type = "submit";
     form.append(input, go);
 
     const status = el("div", "sgl-picker-status");
     const results = el("div", "sgl-picker-results");
-    const reset = el("button", "sgl-link-btn", "Go back to the automatic match");
+    const reset = el("button", "sgl-link-btn", "回到自动匹配");
     reset.type = "button";
     reset.addEventListener("click", async () => {
-      status.textContent = "Looking it up again…";
+      status.textContent = "正在重新查找…";
       await onReset();
       close();
     });
@@ -50,30 +50,32 @@
       const q = input.value.trim();
       if (!q) return;
       const id = ++searchId;
-      status.textContent = SGL.settings.get().extraSources ? "Searching LRCLIB, Genius and NetEase…" : "Searching LRCLIB…";
+      status.textContent = SGL.settings.get().extraSources
+        ? "正在搜索 LRCLIB、Genius 和网易云音乐…"
+        : "正在搜索 LRCLIB…";
       results.replaceChildren();
       const res = await onSearch(q);
       if (id !== searchId) return; // a newer search started
       if (res?.error) {
-        status.textContent = `Search failed: ${res.error}`;
+        status.textContent = `搜索失败：${res.error}`;
         return;
       }
       const list = res?.candidates || [];
-      status.textContent = list.length ? "" : "No results. Try fewer words, or the original title.";
+      status.textContent = list.length ? "" : "没有结果。试试更少的词，或用原标题。";
       results.replaceChildren(...list.map(row));
     });
 
     function row(c) {
       const b = el("button", "sgl-picker-row");
       b.type = "button";
-      const meta = [c.artist, fmt(c.duration), c.source].filter(Boolean).join(" · ");
+      const meta = [c.artist, fmt(c.duration), SGL.sourceName(c.source)].filter(Boolean).join(" · ");
       b.append(el("span", "sgl-picker-row-title", c.title), el("span", "sgl-picker-row-meta", meta));
-      if (c.synced) b.append(el("span", "sgl-badge", "Synced"));
+      if (c.synced) b.append(el("span", "sgl-badge", "同步"));
       b.addEventListener("click", async () => {
-        status.textContent = `Loading lyrics from ${c.source}…`;
+        status.textContent = `正在从 ${SGL.sourceName(c.source)} 加载歌词…`;
         const res = await onChoose(c);
         if (res?.result?.status === "found") close();
-        else status.textContent = res?.error ? `Couldn't load: ${res.error}` : "That one has no lyrics. Try another.";
+        else status.textContent = res?.error ? `加载失败：${res.error}` : "这首没有歌词，换一个试试。";
       });
       return b;
     }

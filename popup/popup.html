@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <title>MusicMax Floating</title>
+    <title>MusicMax Floating 悬浮歌词</title>
     <link rel="stylesheet" href="../settings.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
@@ -12,22 +12,22 @@
         <img class="logo" src="../icons/icon48.png" alt="" width="40" height="40" />
         <div class="hero-text">
           <h1>MusicMax Floating</h1>
-          <p class="tagline">Floating lyrics for Spotify Web</p>
-          <button id="howTo" type="button" class="link-btn">How to use</button>
+          <p class="tagline">Spotify Web 悬浮歌词</p>
+          <button id="howTo" type="button" class="link-btn">使用说明</button>
         </div>
         <span id="version" class="chip"></span>
       </div>
       <div class="stats">
-        <div class="stat"><strong id="statSongs">–</strong><span>saved songs</span></div>
-        <div class="stat"><strong id="statPinned">–</strong><span>picked by you</span></div>
-        <div class="stat"><strong id="statMissing">–</strong><span>not found yet</span></div>
+        <div class="stat"><strong id="statSongs">–</strong><span>已保存歌曲</span></div>
+        <div class="stat"><strong id="statPinned">–</strong><span>手动选择</span></div>
+        <div class="stat"><strong id="statMissing">–</strong><span>尚未找到</span></div>
       </div>
     </header>
 
     <main>
       <section id="news" class="card news" hidden>
-        <button id="newsClose" type="button" class="news-close" aria-label="Dismiss">×</button>
-        <h2 class="card-title">What's new</h2>
+        <button id="newsClose" type="button" class="news-close" aria-label="关闭">×</button>
+        <h2 class="card-title">更新内容</h2>
         <p id="newsIntro" class="news-intro" hidden></p>
         <ul id="newsItems"></ul>
       </section>
@@ -35,35 +35,35 @@
       <div id="settings"></div>
 
       <section class="card">
-        <h2 class="card-title">Saved lyrics</h2>
-        <p class="muted">Up to 500 songs are kept so replays load instantly. Songs you picked yourself are never removed.</p>
-        <button id="clear" type="button" class="btn ghost">Clear saved lyrics</button>
+        <h2 class="card-title">已保存歌词</h2>
+        <p class="muted">最多保存 500 首歌，重复播放时可以立即显示。你手动选择的歌词不会被删除。</p>
+        <button id="clear" type="button" class="btn ghost">清除已保存歌词</button>
       </section>
 
       <details class="card">
-        <summary>Troubleshooting</summary>
+        <summary>疑难排查</summary>
         <div class="sgs-row">
-          <span class="sgs-label">Detailed logging</span>
-          <button id="verbose" class="sgs-switch" role="switch" type="button" aria-label="Detailed logging"></button>
+          <span class="sgs-label">详细日志</span>
+          <button id="verbose" class="sgs-switch" role="switch" type="button" aria-label="详细日志"></button>
         </div>
         <div class="buttons">
-          <button id="copy" type="button" class="btn ghost">Copy debug log</button>
-          <button id="clearLog" type="button" class="btn ghost">Clear log</button>
+          <button id="copy" type="button" class="btn ghost">复制调试日志</button>
+          <button id="clearLog" type="button" class="btn ghost">清除日志</button>
         </div>
       </details>
 
-      <p class="hint"><kbd>L</kbd> lyrics · <kbd>P</kbd> floating window · <kbd>Esc</kbd> close</p>
-      <p class="hint"><button id="newsOpen" type="button" class="link-btn">See what's new</button></p>
+      <p class="hint"><kbd>L</kbd> 歌词 · <kbd>P</kbd> 悬浮窗 · <kbd>Esc</kbd> 关闭</p>
+      <p class="hint"><button id="newsOpen" type="button" class="link-btn">查看更新内容</button></p>
 
       <p class="muted attribution">
-        A simplified, non-commercial fork of
-        <a id="upstream" href="https://github.com/Allouche-Adam/MusicMax" target="_blank" rel="noopener">MusicMax</a>.
-        Lyrics stay on your device; the upstream project's PolyForm Noncommercial license still applies.
+        这是
+        <a id="upstream" href="https://github.com/Allouche-Adam/MusicMax" target="_blank" rel="noopener">MusicMax</a>
+        的非商业精简分支。歌词数据留在本机；上游的 PolyForm Noncommercial 许可证仍然适用。
       </p>
 
       <section class="power">
-        <button id="power" type="button" class="power-btn">Turn off MusicMax</button>
-        <p id="powerNote" class="power-note">Spotify will work as if MusicMax weren't installed.</p>
+        <button id="power" type="button" class="power-btn">关闭 MusicMax</button>
+        <p id="powerNote" class="power-note">Spotify 会像未安装 MusicMax 一样工作。</p>
       </section>
     </main>
 

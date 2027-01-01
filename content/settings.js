@@ -5,43 +5,43 @@
   const SGL = (globalThis.SGL = globalThis.SGL || {});
 
   const LANGUAGES = [
-    ["en", "English"],
-    ["fr", "French"],
-    ["es", "Spanish"],
-    ["pt", "Portuguese"],
-    ["de", "German"],
-    ["it", "Italian"],
-    ["nl", "Dutch"],
-    ["ja", "Japanese"],
-    ["ko", "Korean"],
-    ["zh", "Chinese (Simplified)"],
-    ["zh-Hant", "Chinese (Traditional)"],
-    ["ru", "Russian"],
-    ["ar", "Arabic"],
-    ["tr", "Turkish"],
-    ["hi", "Hindi"],
-    ["bn", "Bengali"],
-    ["ta", "Tamil"],
-    ["te", "Telugu"],
-    ["mr", "Marathi"],
-    ["id", "Indonesian"],
-    ["vi", "Vietnamese"],
-    ["th", "Thai"],
-    ["pl", "Polish"],
-    ["uk", "Ukrainian"],
-    ["sv", "Swedish"],
+    ["en", "英语"],
+    ["fr", "法语"],
+    ["es", "西班牙语"],
+    ["pt", "葡萄牙语"],
+    ["de", "德语"],
+    ["it", "意大利语"],
+    ["nl", "荷兰语"],
+    ["ja", "日语"],
+    ["ko", "韩语"],
+    ["zh", "中文（简体）"],
+    ["zh-Hant", "中文（繁体）"],
+    ["ru", "俄语"],
+    ["ar", "阿拉伯语"],
+    ["tr", "土耳其语"],
+    ["hi", "印地语"],
+    ["bn", "孟加拉语"],
+    ["ta", "泰米尔语"],
+    ["te", "泰卢固语"],
+    ["mr", "马拉地语"],
+    ["id", "印度尼西亚语"],
+    ["vi", "越南语"],
+    ["th", "泰语"],
+    ["pl", "波兰语"],
+    ["uk", "乌克兰语"],
+    ["sv", "瑞典语"],
   ];
   const browser = navigator.language || "en";
   const browserLang = /^zh-(tw|hk|mo|hant)/i.test(browser) ? "zh-Hant" : browser.slice(0, 2);
 
   const SCHEMA = [
     {
-      group: "Lyrics",
+      group: "歌词",
       items: [
-        { key: "translate", label: "Show a translation under each line", type: "toggle", default: false },
+        { key: "translate", label: "在每行歌词下显示翻译", type: "toggle", default: false },
         {
           key: "translateTo",
-          label: "Translate to",
+          label: "翻译为",
           type: "select",
           options: LANGUAGES,
           default: LANGUAGES.some(([c]) => c === browserLang) ? browserLang : "en",
@@ -50,7 +50,7 @@
         // for access to these sites (optional_host_permissions in the manifest).
         {
           key: "extraSources",
-          label: "Also search Genius & NetEase (more songs found, manual search)",
+          label: "同时搜索 Genius 和网易云音乐（更多歌曲，可手动搜索）",
           type: "toggle",
           default: false,
           origins: ["https://genius.com/*", "https://music.163.com/*"],
@@ -58,12 +58,12 @@
       ],
     },
     {
-      group: "Floating window",
+      group: "悬浮窗",
       items: [
-        { key: "pipOpacity", label: "Background opacity", type: "range", min: 55, max: 100, step: 5, default: 88 },
+        { key: "pipOpacity", label: "背景不透明度", type: "range", min: 55, max: 100, step: 5, default: 88 },
         {
           key: "pipFontSize",
-          label: "Text size",
+          label: "文字大小",
           type: "choice",
           options: [
             ["s", "S"],
@@ -73,13 +73,13 @@
           ],
           default: "m",
         },
-        { key: "pipShowNeighbors", label: "Show previous and next lines", type: "toggle", default: true },
+        { key: "pipShowNeighbors", label: "显示上一句和下一句", type: "toggle", default: true },
       ],
     },
     {
-      group: "Controls",
+      group: "快捷键",
       items: [
-        { key: "shortcuts", label: "Keyboard shortcuts: L lyrics · P floating window", type: "toggle", default: true },
+        { key: "shortcuts", label: "键盘快捷键：L 歌词 · P 悬浮窗", type: "toggle", default: true },
       ],
     },
   ];
@@ -227,7 +227,7 @@
       container.append(section);
     }
 
-    const resetBtn = el("button", "sgl-link-btn sgs-reset", "Reset to defaults");
+    const resetBtn = el("button", "sgl-link-btn sgs-reset", "恢复默认设置");
     resetBtn.type = "button";
     resetBtn.addEventListener("click", () => reset());
     container.append(resetBtn);

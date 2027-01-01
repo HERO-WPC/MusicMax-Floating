@@ -36,9 +36,9 @@
       this.backBtn = el("button", "sgl-back-btn");
       this.backBtn.type = "button";
       this.backBtn.hidden = true;
-      this.backBtn.title = "Back to the line being sung";
+      this.backBtn.title = "回到当前播放的歌词";
       this.backBtn.innerHTML =
-        '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 6.5v3M4.5 4v8M7.5 1.5v13M10.5 5v6M13.5 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg><span>Sync</span>';
+        '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 6.5v3M4.5 4v8M7.5 1.5v13M10.5 5v6M13.5 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg><span>同步</span>';
       this.backBtn.addEventListener("click", () => {
         this.userScrollUntil = 0;
         this.scrollToLine(Math.max(this.active, 0), "smooth");

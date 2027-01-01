@@ -12,10 +12,10 @@
     const header = el("div", "sgl-card-header");
     const actions = el("div", "sgl-actions");
     actions.append(
-      iconButton("gear", "Lyrics settings", () => onSettings()),
-      iconButton("expand", "Open lyrics view", () => onOpenView())
+      iconButton("gear", "歌词设置", () => onSettings()),
+      iconButton("expand", "打开歌词视图", () => onOpenView())
     );
-    header.append(el("h2", "sgl-card-title", "Lyrics"), actions);
+    header.append(el("h2", "sgl-card-title", "歌词"), actions);
 
     const body = el("div", "sgl-card-body");
     const list = new SGL.LyricsList({ className: "sgl-card-lines", anchor: 0.2, onSeek });
@@ -23,7 +23,7 @@
     body.append(list.root);
 
     const footer = el("div", "sgl-card-footer");
-    const more = el("button", "sgl-more", "Show more");
+    const more = el("button", "sgl-more", "展开");
     more.type = "button";
     more.addEventListener("click", () => setExpanded(!expanded));
     footer.append(more);
@@ -33,7 +33,7 @@
     function setExpanded(on) {
       expanded = on;
       body.classList.toggle("sgl-expanded", on);
-      more.textContent = on ? "Show less" : "Show more";
+      more.textContent = on ? "收起" : "展开";
       if (!on) body.scrollTop = 0;
       requestAnimationFrame(() => list.recenter());
     }
