@@ -2,6 +2,32 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## Synced LRCLIB uploads beat equally scored plain ones
+`rank` now breaks score ties by preferring a candidate with synced lyrics, then the
+recording length closest to the current track. The automatic lookup still fetches one
+result per source, but it is now the synced one when an equally good upload fits. Cache
+entries record `selection: 2`; a plain LRCLIB entry saved before that marker is rechecked
+once, while manual picks and synced LRCLIB results remain usable.
+Why: LRCLIB can return several uploads of the same song. A plain upload tied with a synced
+upload could be first in API order, so a song with perfectly good timed lyrics showed a
+static list and never advanced. Old cached plain results would have kept the bug after the
+fix.
+Rejected: making users clear their cache; fetching every candidate on every lookup;
+trusting the API result order; changing the minimum match score.
+Affects: `background/match.js`, `background/lookup.js`, `background/index.js`,
+`tests/match.test.js`, `tests/lookup.test.js`.
+
+## Very short native windows hide the translation instead of clipping
+At 80px high or less, the minimal native window hides the current translation and keeps the
+current original line on one line with ellipsis. At 81px and above the translation returns;
+neighbour rows still follow the existing below-190px compact rule. The 44px minimum height
+remains valid and the current line remains clickable.
+Why: the native window could be resized to 1099×44; the current line plus translation was
+taller than that, so both were visibly clipped. The thin bar is a legitimate custom size.
+Rejected: increasing the minimum height (removing the thin bar), shrinking the font only
+(the translation still overflowed), and leaving the clipped text scrollable.
+Affects: `native/ui/style.css`, `native/README.md`, README, `docs/browser-check.md`.
+
 ## The minimal native overlay can show a configurable number of lyric rows
 `nativeLineCount` (default 1; choices 1, 3, 5, 7) sets how many synced lyric rows the
 native minimal overlay shows around the current line. 1 is the old single-line view. The

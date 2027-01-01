@@ -59,7 +59,22 @@ export function scoreMatch(hit, want) {
 }
 
 export function rank(candidates, want) {
+  const durationGap = (candidate) => {
+    if (!want?.duration || !Number.isFinite(Number(candidate.duration))) return Infinity;
+    return Math.abs(Number(candidate.duration) - Number(want.duration));
+  };
   return candidates
     .map((c) => ({ ...c, score: scoreMatch(c, want) }))
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      // A matching synced version beats an equally good plain upload. When both are
+      // synced, prefer the recording length closest to what is playing.
+      if (!!a.synced !== !!b.synced) return a.synced ? -1 : 1;
+      const aGap = durationGap(a);
+      const bGap = durationGap(b);
+      if (aGap === bGap) return 0;
+      if (!Number.isFinite(aGap)) return 1;
+      if (!Number.isFinite(bGap)) return -1;
+      return aGap - bGap;
+    });
 }

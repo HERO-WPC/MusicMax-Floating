@@ -25,6 +25,9 @@ plain JavaScript with no build step; the optional native companion has its own R
   just the current lyric and translation). The full card is a settings toggle. Manual
   size/position is saved in the native app config's `window.json`. The browser PiP fallback
   remains card-only and uses the 1-or-3-line `pipShowNeighbors` toggle.
+- At 80px high or less, minimal native windows hide the current translation and keep the
+  original on one line with ellipsis; the existing compact rule still hides neighbour rows
+  below 190px.
 - On Hyprland, the compositor's own border/shadow/blur need a documented window rule for the
   `Musicmax-floating` class; the repo documents it but does not edit compositor configs. The
   current KoolDots Lua setup has that rule. See `native/README.md`.
@@ -33,6 +36,10 @@ plain JavaScript with no build step; the optional native companion has its own R
 - The page view, card and floating window share the display rows from
   `content/lyrics-state.js`; do not render raw `result.lines` in one surface and add the
   intro-break row in another.
+- Automatic lookup fetches one candidate per source; `rank` prefers synced LRCLIB versions
+  on equal scores and closer durations. Bump `CACHE_SELECTION` in `background/lookup.js` when
+  that selection logic changes, so old plain LRCLIB caches are rechecked once while manual
+  picks stay usable.
 - The user interface is Simplified Chinese. Provider ids stay in English internally; map
   them with `SGL.sourceName()` for display.
 - `content/main.js` runs code at load: declare `let`/`const` state near the top of the file, or startup can crash (a function can run before a variable declared lower down exists).

@@ -442,3 +442,17 @@ button {
   color: #fff;
   font-size: calc(clamp(16px, 4vh, 28px) * var(--pip-scale));
 }
+
+/* A one-line overlay at the 44px minimum cannot fit a wrapped line plus translation.
+   Keep the current line on one line and hide its translation until the window is taller. */
+@media (max-height: 80px) {
+  .card.is-minimal .line.is-current .orig {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card.is-minimal .line.is-current .trans {
+    display: none !important;
+  }
+}

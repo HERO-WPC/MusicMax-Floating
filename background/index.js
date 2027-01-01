@@ -4,7 +4,7 @@
 import { createLogger } from "./log.js";
 import { createHttp } from "./http.js";
 import { createCache } from "./cache.js";
-import { createLookup, describe, wantsBetterLyrics, betterResult } from "./lookup.js";
+import { createLookup, describe, wantsBetterLyrics, betterResult, cacheUsable, CACHE_SELECTION } from "./lookup.js";
 import { coverTheme } from "./color.js";
 import { trackKey } from "./match.js";
 import { createGenius } from "./sources/genius.js";
@@ -99,16 +99,11 @@ const inflight = new Map();
 // Whether saved lyrics can be shown as they are. Hand-picked lyrics are the user's choice
 // and always kept. Genius / NetEase results only while those sources are allowed (older
 // versions also saved them without asking). A "not found" or unsynced lyrics from LRCLIB
-// alone are tried again once Genius & NetEase are allowed.
+// alone are tried again once Genius & NetEase are allowed, and a plain LRCLIB result saved
+// before the current selection version is rechecked once.
 async function usable(hit) {
   if (!hit) return false;
-  const r = hit.result || {};
-  if (r.manual) return true;
-  if (r.status === "found" && r.source === "LRCLIB" && r.synced) return true;
-  const extras = await extraOn();
-  if (r.status === "found" && r.source === "LRCLIB") return !extras || !!hit.extras;
-  if (r.status === "found") return !!hit.extras && extras;
-  return !extras || !!hit.extras;
+  return cacheUsable(hit, { extras: await extraOn() });
 }
 
 async function lookupTrack(track) {
@@ -137,7 +132,12 @@ async function lookupTrack(track) {
   if (result.status === "found" || (result.status === "notFound" && errors === 0)) {
     // extras: Genius & NetEase had their say. Not if a source was down and LRCLIB's plain
     // lyrics stayed: they get another chance next time.
-    await cache.put(key, { result, color, extras: extras && (errors === 0 || result.source !== "LRCLIB") });
+    await cache.put(key, {
+      result,
+      color,
+      extras: extras && (errors === 0 || result.source !== "LRCLIB"),
+      selection: CACHE_SELECTION,
+    });
   }
   const level = result.status === "error" ? "warn" : "info";
   log[level]("lookup", `${label(track)} → ${describe(result)} in ${Date.now() - t0}ms`, { trace });

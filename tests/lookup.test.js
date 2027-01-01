@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createLookup, choose, timingMatches, describe, queryOverlap, dedupe, wantsBetterLyrics, betterResult } from "../background/lookup.js";
+import { createLookup, choose, timingMatches, describe, queryOverlap, dedupe, wantsBetterLyrics, betterResult, cacheUsable, CACHE_SELECTION } from "../background/lookup.js";
 
 const track = { title: "Rino Hercules", artists: ["Summrs", "PlaqueBoyMax"], duration: 190 };
 const hit = (source, extra = {}) => ({ source, ref: 1, title: "Rino Hercules", artist: "Summrs", duration: 190, ...extra });
@@ -81,6 +81,30 @@ test("find: doesn't wait for slow sources once synced LRCLIB lyrics arrive", asy
   assert.ok(Date.now() - t0 < 500, "should not wait for Genius");
   assert.equal(result.source, "LRCLIB");
   assert.ok(trace.includes("(didn't wait for Genius)"));
+});
+
+test("find: prefers a synced upload over an equally good plain LRCLIB version", async () => {
+  const plain = { source: "LRCLIB", ref: 1, title: "愛人同志", artist: "羅大佑", duration: 246.4, synced: false };
+  const synced = { source: "LRCLIB", ref: 2, title: "愛人同志", artist: "羅大佑", duration: 247, synced: true };
+  const lookup = createLookup({
+    log: quietLog,
+    sources: [
+      {
+        name: "LRCLIB",
+        autoQuery: () => ({ q: "x" }),
+        search: async () => [plain, synced],
+        fetchLyrics: async (c) => ({
+          source: "LRCLIB",
+          synced: c.synced,
+          lines: lines(c.synced),
+          duration: c.duration,
+        }),
+      },
+    ],
+  });
+  const { result } = await lookup.find({ title: "愛人同志", artists: ["羅大佑"], duration: 246 });
+  assert.equal(result.synced, true);
+  assert.equal(result.duration, 247);
 });
 
 test("find: still waits for everything when LRCLIB has no synced lyrics", async () => {
@@ -208,4 +232,22 @@ test("optional sources: asked when LRCLIB has nothing or no timing, synced lyric
   assert.equal(betterResult(none, genius), genius);
   assert.equal(betterResult(none, error), error);
   assert.equal(betterResult(error, none), error);
+});
+
+test("cache usability rechecks plain LRCLIB results saved before the current selection", () => {
+  const plain = { status: "found", source: "LRCLIB", synced: false };
+  assert.equal(cacheUsable({ result: plain }), false);
+  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION }, { extras: false }), true);
+  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION, extras: true }, { extras: true }), true);
+  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION, extras: false }, { extras: true }), false);
+  assert.equal(cacheUsable({ result: { ...plain, manual: true } }), true);
+  assert.equal(cacheUsable({ result: { status: "found", source: "LRCLIB", synced: true } }), true);
+  assert.equal(
+    cacheUsable({ result: { status: "found", source: "Genius", synced: false }, extras: true }, { extras: true }),
+    true
+  );
+  assert.equal(
+    cacheUsable({ result: { status: "found", source: "Genius", synced: false }, extras: true }, { extras: false }),
+    false
+  );
 });

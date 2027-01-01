@@ -16,7 +16,7 @@ contains no native binary and never fetches lyrics from the native host.
 | --- | --- | --- |
 | Spotify song / playback state | `content/spotify.js`, `content/main.js` | Keep the adapter; it remains the only file that reads Spotify's DOM. |
 | LRCLIB, Genius, NetEase | `background/index.js`, `background/lookup.js`, `background/sources/*` | Keep automatic lookup, fallback, permissions, source selection and manual search. |
-| Matching, LRC parsing, cache | `background/match.js`, `background/lrc.js`, `background/cache.js` | No changes needed. |
+| Matching, LRC parsing, cache | `background/match.js`, `background/lrc.js`, `background/cache.js` | Keep. `rank` prefers synced uploads on equal scores; `CACHE_SELECTION` rechecks old plain LRCLIB caches once. |
 | Playback clock and line index | `content/sync.js` (`parseClock`, `createClock`, `activeIndex`) | Keep. The karaoke-only `syllables`, `songRate` and `fillDuration` helpers are removed. |
 | Translation | `content/lang.js`, `content/main.js`, `content/spotify-lyrics.js` | Keep detection, Chrome Translator API status/download and all user-facing failure notes. |
 | Manual "Wrong lyrics?" | `content/picker.js`, `content/main.js`, background `search`/`choose`/`reset` | Keep. |
@@ -40,9 +40,10 @@ contains no native binary and never fetches lyrics from the native host.
 ## Settings after simplification
 
 Target keys: `translate`, `translateTo`, `extraSources`, `shortcuts`, `nativeMinimal`,
-`floatingOpacity`, `pipFontSize`, `pipShowNeighbors`, plus the existing master `enabled` and
-troubleshooting `verbose`. Unknown or obsolete saved keys are ignored at load time, so
-upgrading from an older install cannot fail startup. A reset action restores the defaults.
+`nativeLineCount`, `floatingOpacity`, `pipFontSize`, `pipShowNeighbors`, plus the existing
+master `enabled` and troubleshooting `verbose`. Unknown or obsolete saved keys are ignored at
+load time, so upgrading from an older install cannot fail startup. A reset action restores
+the defaults.
 
 ## Browser/build constraints checked
 
@@ -63,6 +64,6 @@ upgrading from an older install cannot fail startup. A reset action restores the
   Edge 158; real signed-in Spotify playback paths still need a Spotify profile.
 
 The check was carried out in Edge 158 on Arch/Hyprland; results and remaining Spotify-login
-checks are in [browser-check.md](browser-check.md). The Node suite passes with 127 tests. The
+checks are in [browser-check.md](browser-check.md). The Node suite passes with 131 tests. The
 extension UI is Simplified Chinese; source ids stay in English internally and are mapped to
 display labels (NetEase → 网易云音乐).

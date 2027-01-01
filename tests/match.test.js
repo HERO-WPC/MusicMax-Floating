@@ -84,3 +84,17 @@ test("rank sorts best first", () => {
   );
   assert.equal(r[0].artist, "Summrs");
 });
+
+test("rank prefers a synced candidate and the closest recording length on equal scores", () => {
+  const ranked = rank(
+    [
+      { title: "Rino Hercules", artist: "Summrs", duration: 190 },
+      { title: "Rino Hercules", artist: "Summrs", duration: 192, synced: true },
+      { title: "Rino Hercules", artist: "Summrs", duration: 191, synced: true },
+      { title: "Rino Hercules", artist: "Summrs", duration: 190, synced: true },
+    ],
+    want
+  );
+  assert.deepEqual(ranked.map((c) => !!c.synced), [true, true, true, false]);
+  assert.deepEqual(ranked.slice(0, 3).map((c) => c.duration), [190, 191, 192]);
+});

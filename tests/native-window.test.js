@@ -101,3 +101,10 @@ test("native window: synced rows are configurable and presses carry the line ind
   assert.match(nativeUi, /action\(\{ type: "press", index: row\.index \}\)/);
   assert.doesNotMatch(css, /\.card\.is-minimal \.line\.is-previous/);
 });
+
+test("native window: very short minimal windows hide the translation instead of clipping", () => {
+  const css = readFileSync(new URL("../native/ui/style.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-height: 80px\)/);
+  assert.match(css, /\.card\.is-minimal \.line\.is-current \.orig\s*\{\s*overflow: hidden;/s);
+  assert.match(css, /\.card\.is-minimal \.line\.is-current \.trans\s*\{\s*display: none !important;/s);
+});

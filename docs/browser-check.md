@@ -15,8 +15,8 @@ Date: 2027-01-02
 
 ### Node suite and packaging
 
-- `npm test`: **127 passed, 0 failed**.
-- `npm run package`: 42 files per archive; Chromium 85.4 KB, Firefox 85.5 KB.
+- `npm test`: **131 passed, 0 failed**.
+- `npm run package`: 42 files per archive; Chromium 87.5 KB, Firefox 87.6 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
 
@@ -114,7 +114,7 @@ Additional checks after the minimal-overlay change (same day):
   shadow or background blur. Before the rule, the same capture showed the 2px active border.
 - The Lua rule uses `border_size`; in this Hyprland 0.57.2 build the `no_border` rule field was
   rejected as unknown and is not used.
-- `npm test` still reported **127 passed, 0 failed**.
+- `npm test` still reported **131 passed, 0 failed**.
 
 ### Keeping the native window across workspaces
 
@@ -142,6 +142,31 @@ Additional checks after the minimal-overlay change (same day):
 - The setting was not exercised through the real Spotify tab and extension popup in this
   run. Clicking a row and seeking through the live native bridge also remains for the
   signed-in Spotify session; the line-index action wiring is covered by source tests.
+
+### Synced upload selection
+
+- The live extension log showed `羅大佑 - 愛人同志` and `羅大佑 - 鹿港小鎮` being served
+  from cache as plain LRCLIB results (31 and 25 lines); the lookup fetched only the first
+  ranked candidate per source, so a plain upload could win a score tie even though LRCLIB
+  has synced uploads for both songs.
+- Against the current live LRCLIB result set, the updated ranking selects synced upload
+  `28351910` (247 s, 31 lines) for 愛人同志 at 246.4 s, and synced `33552912` (284 s,
+  28 lines) for 鹿港小鎮 at 284 s. Running the real LRCLIB source through the lookup now
+  ends in `→ LRCLIB (synced)` for both.
+- Node tests cover the ranking tiebreak and the one-time cache recheck of old plain LRCLIB
+  entries; manual picks remain usable. The saved entries in the signed-in browser were not
+  reloaded for this check.
+
+### Very short native window
+
+- The active native window had been manually resized to **1099 × 44**. At that height the
+  current lyric plus its translation overflowed and was visibly clipped.
+- The native CSS now hides the current translation and keeps the current line on one line
+  with ellipsis at 80 px or less. A headless Edge render of the real native UI
+  HTML/JS/CSS at **420 × 44** with a fake synced row showed the line fully visible and the
+  translation hidden.
+- The rebuilt native host is installed. The already-running window still uses the old
+  binary until the extension is reloaded and the window is reopened.
 
 ### Edge 158, headed on Hyprland 0.57.2
 

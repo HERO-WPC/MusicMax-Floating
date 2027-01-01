@@ -38,6 +38,24 @@ export function betterResult(first, more) {
   return first.status === "notFound" ? more : first;
 }
 
+// Bump when the automatic ranking/selection logic changes in a way that can turn an old plain
+// LRCLIB result into a synced one. Cached plain results without this version are rechecked once.
+export const CACHE_SELECTION = 2;
+
+// Whether a saved entry can be shown as-is. Hand-picked lyrics always win. A plain LRCLIB
+// result saved before CACHE_SELECTION may have missed a synced upload, so it is rechecked once.
+// Other results need Genius/NetEase to be enabled when they came from those sources.
+export function cacheUsable(hit, { extras = false } = {}) {
+  if (!hit) return false;
+  const r = hit.result || {};
+  if (r.manual) return true;
+  if (r.status === "found" && r.source === "LRCLIB" && r.synced) return true;
+  if (r.status === "found" && r.source === "LRCLIB" && hit.selection !== CACHE_SELECTION) return false;
+  if (r.status === "found" && r.source === "LRCLIB") return !extras || !!hit.extras;
+  if (r.status === "found") return !!hit.extras && extras;
+  return !extras || !!hit.extras;
+}
+
 export function createLookup({ sources, log, now = Date.now }) {
   const byName = Object.fromEntries(sources.map((s) => [s.name, s]));
   const ms = (t0) => `${now() - t0}ms`;

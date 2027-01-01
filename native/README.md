@@ -83,9 +83,11 @@ single-current-line view. The rows come from the same display rows as the page v
 browser fallback. Untimed lyrics still fall back to the plain list, and status/error messages
 stay visible. The window can be resized down to 160×44; timed rows are clickable to seek.
 With more rows chosen, drag the window taller if they do not fit; the very-short-window
-compact layout still hides neighbour rows below 190 px. There are no visible controls in
-minimal mode, so settings open from the browser toolbar popup, and the extension's P
-shortcut or Esc (while the window has focus) closes it.
+compact layout still hides neighbour rows below 190 px. At 80 px or less the current
+translation is hidden and the original line is kept to one line with ellipsis, so the 44 px
+minimum remains a usable single-line bar. There are no visible controls in minimal mode, so
+settings open from the browser toolbar popup, and the extension's P shortcut or Esc (while
+the window has focus) closes it.
 
 Turning `nativeMinimal` off restores the full card: `floatingOpacity` (default 78) and
 `pipShowNeighbors` take effect and the larger card chrome returns. `pipFontSize` applies to
