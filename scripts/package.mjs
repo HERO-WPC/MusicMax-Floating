@@ -1,5 +1,5 @@
-// Builds dist/musicmax-<version>.zip for the Chrome Web Store and
-// dist/musicmax-<version>-firefox.zip for Firefox Add-ons (AMO): only the files the
+// Builds dist/musicmax-floating-<version>.zip and
+// dist/musicmax-floating-<version>-firefox.zip: only the files the
 // extension loads (manifest, background/, content/, popup/, icons/, top-level *.css).
 // Both share every file except manifest.json, which firefoxManifest() rewrites.
 // No dependencies: the zip is written by hand (deflate from node:zlib).
@@ -44,7 +44,7 @@ function checkReferences(files) {
 // Firefox has no MV3 service workers: the same module runs as an event page. AMO also
 // wants a fixed add-on id and the data-collection answers (the song title/artist go to
 // the lyrics service: "websiteContent", same as store/data-use.md).
-export const GECKO_ID = "musicmax@thock";
+export const GECKO_ID = "musicmax-floating@thock";
 export function firefoxManifest(m) {
   const { service_worker, ...background } = m.background;
   return {
@@ -126,8 +126,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const manifest = checkReferences(files);
   mkdirSync(join(root, "dist"), { recursive: true });
   const builds = [
-    [`musicmax-${manifest.version}.zip`, null],
-    [`musicmax-${manifest.version}-firefox.zip`, firefoxManifest(manifest)],
+    [`musicmax-floating-${manifest.version}.zip`, null],
+    [`musicmax-floating-${manifest.version}-firefox.zip`, firefoxManifest(manifest)],
   ];
   for (const [name, override] of builds) {
     const out = join(root, "dist", name);

@@ -20,14 +20,9 @@ settings.render($("settings"), { heading: "h2" });
 // The welcome page is also the guide: reopen it any time.
 $("howTo").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }));
 
-// Support links (popup/links.js). The feedback form shows up once its link is filled in.
+// Attribution link (popup/links.js).
 const LINKS = globalThis.MUSICMAX_LINKS || {};
-$("rate").href = navigator.userAgent.includes("Firefox") ? LINKS.firefoxReviews : LINKS.chromeReviews;
-$("coffee").href = LINKS.coffee;
-if (LINKS.feedbackForm) {
-  $("feedback").href = LINKS.feedbackForm;
-  $("feedback").hidden = false;
-}
+$("upstream").href = LINKS.upstream || "https://github.com/Allouche-Adam/MusicMax";
 
 // What's new: the card stays until dismissed; opening the popup clears the icon's dot.
 const NEWS = globalThis.MUSICMAX_NEWS;

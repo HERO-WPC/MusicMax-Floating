@@ -10,6 +10,7 @@
   const SYNC_MS = 100;
   const SETTLE_MS = 1200; // let Spotify update its mic button after a track change
   const RETRY_MS = [5000, 30000, 120000]; // after a failed lookup
+  const PIP_SCALES = { s: 0.86, m: 1, l: 1.14, xl: 1.28 };
   const html = document.documentElement;
   const langName = (code) => {
     try {
@@ -23,6 +24,7 @@
   //   attempts, retryAt, lang, trans }
   let current = null;
   let mirrored = ""; // the Spotify lines the pop-out is showing
+  let mirroredNote = ""; // the last note mirrored into the pop-out
   let lastPath = location.pathname;
   let S = settings.get();
   const clock = sync.createClock();
@@ -52,7 +54,6 @@
   let pipTimer = 0;
   const pip = SGL.createPip({
     onSeek: seek,
-    onAllowExtras: allowExtras,
     onSettings: () => SGL.send({ type: "openPopup" }),
     onReturn: () => {
       pip.close();
@@ -119,7 +120,7 @@
           stale: () => track !== current,
           onNote: (note) => {
             onNote?.(note);
-            showNote(note);
+            showNote(note?.button ? { ...note, onClick: () => spLyrics.retry() } : note);
           },
         }))
       );
@@ -130,24 +131,14 @@
   // Worth replacing Spotify's own lyrics for: timed lyrics, or the ones you picked. Plain
   // lyrics (usually from Genius) are not: Spotify's are official and usually timed.
   const beatsSpotify = () => found() && (current.result.synced || current.result.manual);
-  // "Always use MusicMax lyrics" and this song's first lookup hasn't answered yet: the song
-  // counts as ours until then, so Spotify's own lyrics never flash in. Retries after a failed
-  // lookup don't count: they run quietly behind Spotify's lyrics.
-  const waitingForOurs = () => S.alwaysOurs && !current?.result;
-  // Our view covers Spotify's lyrics: no point translating them underneath.
-  const covered = () => view.isOpen() && !!current?.override;
-  // Lyrics to show (sidebar card, synced effects).
+  // Lyrics to show (sidebar card).
   const on = () => S.enabled !== false; // the popup's "Turn off MusicMax" button
   const hasLyrics = () => on() && !!current?.missing && found();
+  // The floating window shows our lyrics when Spotify has none, or when ours beat Spotify's
+  // (timed, or picked by hand). Otherwise it mirrors Spotify's own lines.
+  const pipOurs = () => pip.isOpen() && found() && (!!current?.missing || beatsSpotify());
   // The mic / tab also work when nothing was found, to offer a manual search.
-  const canOpen = () => on() && !!current?.missing && (found() || current.result?.status === "notFound" || waitingForOurs());
-  // Always-use has nothing to show for this song, so Spotify's own lyrics stay: why, or null.
-  const FALLBACK_NOTICES = {
-    notFound: { text: "MusicMax has no lyrics for this song, so these are Spotify's." },
-    error: { text: "MusicMax couldn't reach its lyrics right now, so these are Spotify's." },
-    found: { text: "MusicMax only found lyrics without timing, so these are Spotify's." },
-  };
-  const fallbackNotice = () => (S.alwaysOurs && !current?.missing && FALLBACK_NOTICES[current?.result?.status]) || null;
+  const canOpen = () => on() && !!current?.missing && (found() || current.result?.status === "notFound");
   const trackMsg = (t) => ({ title: t.title, artists: t.artists, duration: t.duration, cover: t.cover });
   const label = (t) => `"${t.artists.join(", ")} - ${t.title}"`;
   const lists = () => [view.isOpen() && view.list, card.isPlaced() && card.list].filter(Boolean);
@@ -167,11 +158,15 @@
   function applySettings(next) {
     const prev = S;
     S = next;
-    hideSpotifyLyrics();
+    const opacity = Number.isFinite(Number(S.pipOpacity)) ? Number(S.pipOpacity) / 100 : 0.88;
+    pip.setOptions({
+      opacity: Math.min(1, Math.max(0, opacity)),
+      fontScale: PIP_SCALES[S.pipFontSize] || 1,
+      showNeighbors: S.pipShowNeighbors !== false,
+    });
     if (!on()) shutDown();
     if (prev === next) return;
-    if (prev.breakDots !== S.breakDots) render();
-    else if (["translate", "translateTo"].some((k) => prev[k] !== S[k])) updateExtras();
+    if (["translate", "translateTo"].some((k) => prev[k] !== S[k])) updateExtras();
     // Genius & NetEase just allowed: look again for the song LRCLIB didn't have.
     if (!prev.extraSources && S.extraSources && current?.result?.status === "notFound" && !current.loading) {
       resetTrackData(current);
@@ -180,15 +175,6 @@
   }
   settings.onChange(guard("settings", applySettings));
   applySettings(S);
-
-  // Always-use: Spotify's lyrics stay hidden unless we end up with nothing for the song. On
-  // page load `current` isn't known yet: hide for a few seconds, never for good, so a change
-  // on Spotify's side can't leave someone with no lyrics at all.
-  function hideSpotifyLyrics() {
-    const starting = !current && performance.now() < 8000;
-    const ours = current && (waitingForOurs() || beatsSpotify());
-    html.classList.toggle("sgl-hide-spotify", on() && S.alwaysOurs && (starting || !!ours));
-  }
 
   function resetTrackData(track) {
     track.result = null;
@@ -200,11 +186,18 @@
 
   function render() {
     const result = current?.result;
-    view.render({ title: current?.title, result, loading: current?.loading, breakDots: S.breakDots, extrasOff: !S.extraSources });
-    card.list.render(found() ? result : null, { breakDots: S.breakDots });
-    if (current) pip.setTrack(current);
-    pip.render({ result, loading: current?.loading, breakDots: S.breakDots, extrasOff: !S.extraSources });
+    view.render({ title: current?.title, result, loading: current?.loading, extrasOff: !S.extraSources });
+    card.list.render(found() ? result : null);
+    if (current) {
+      pip.setTrack(current);
+      pip.render({ result, loading: current?.loading });
+    } else {
+      pip.setTrack({ title: "", artists: [] });
+      pip.render({ result: null, loading: false });
+      pip.setStatus("Play a song on Spotify.");
+    }
     mirrored = "";
+    mirroredNote = "";
     updateExtras();
     syncNow(true);
   }
@@ -279,7 +272,7 @@
     const track = current;
     const stale = () => token !== extrasToken || track !== current;
     showNote(null);
-    if (!track || !(hasLyrics() || (pip.isOpen() && found())) || !S.translate) {
+    if (!track || !(hasLyrics() || pipOurs()) || !S.translate) {
       view.list.setExtras({});
       card.list.setExtras({});
       pip.setExtras({});
@@ -375,6 +368,15 @@
         pip.showSpotifyLines(texts, (i) => spLyrics.pressLine(i));
       }
       pip.setMirrorExtras(spLyrics.extras());
+      const extras = spLyrics.extras();
+      if (extras) {
+        const note = extras.note;
+        const key = note ? `${note.text}|${note.button || ""}` : "";
+        if (key !== mirroredNote) {
+          mirroredNote = key;
+          pip.setNote(note?.button ? { ...note, onClick: () => spLyrics.retry() } : note || null);
+        }
+      } else mirroredNote = "";
       pip.setActive(active);
     } else if (spotify.micButton()?.disabled === false && !found()) {
       pip.setStatus("Spotify has lyrics for this song. Open them in Spotify to see them here.");
@@ -387,7 +389,7 @@
     if (pip.isOpen()) {
       pip.setProgress({ position: pos, duration: current?.duration || spotify.duration() || 0 });
     }
-    if (spLyrics.isActive() && !covered()) spLyrics.sync({ jumped: jumped || force, follow: pip.isOpen() });
+    if (spLyrics.isActive()) spLyrics.sync({ jumped: jumped || force, follow: pip.isOpen() });
     mirrorSpotifyLyrics();
     const r = current?.result;
     if (r?.status !== "found" || !r.synced) return;
@@ -479,24 +481,17 @@
 
   function onTrackChange(t) {
     const prevDuration = current?.duration ?? spotify.duration();
-    const ours = on() && S.alwaysOurs; // until Spotify's mic settles, and the lookup answers
-    current = { ...t, prevDuration, since: Date.now(), missing: ours, override: ours, loading: false, result: null, color: null, attempts: 0, retryAt: null, duration: null, trans: {} };
+    current = { ...t, prevDuration, since: Date.now(), missing: false, loading: false, result: null, color: null, attempts: 0, retryAt: null, duration: null, trans: {} };
     card.collapse();
     card.remove();
     picker.close();
     pickerTrack = null;
     html.classList.remove("sgl-has-lyrics");
-    hideSpotifyLyrics();
     // Spotify has lyrics for the new song: don't leave our view up while we settle.
     const mic = spotify.micButton();
-    if (view.isOpen() && mic && !mic.disabled && !S.alwaysOurs) closeView();
+    if (view.isOpen() && mic && !mic.disabled) closeView();
     render();
     log.debug("track", `now playing ${label(t)}`);
-  }
-
-  // Spotify's own lyrics are up (mic, tab, song change) while ours should be shown: cover them.
-  function coverSpotifyLyrics() {
-    if (current.override && !view.isOpen() && canOpen() && spotify.ownLyricsOpen() && Date.now() - leftAt > 2000) showView();
   }
 
   function tick() {
@@ -505,7 +500,6 @@
       if (view.isOpen() && !view.isEmbedded()) closeView(); // user navigated somewhere in Spotify
     }
 
-    hideSpotifyLyrics();
     const t = spotify.readTrack();
     if (!t) return;
     if (t.id !== current?.id) onTrackChange(t);
@@ -518,22 +512,20 @@
         load(current);
       }
     }
-    if (Date.now() - current.since < SETTLE_MS) return coverSpotifyLyrics();
+    if (Date.now() - current.since < SETTLE_MS) return;
 
     const mic = spotify.micButton();
     const spotifyHas = !!mic && !mic.disabled;
     // Look the song up when we'll show it, or when the floating window needs its lines.
-    if (!spotifyHas || S.alwaysOurs || pip.isOpen()) {
+    if (!spotifyHas || pip.isOpen()) {
       current.duration ??= spotify.duration();
       const due = !current.result || (current.result.status === "error" && Date.now() >= (current.retryAt ?? Infinity));
       if (due && !current.loading) load(current);
     }
     // "missing" = we show the lyrics. Spotify's own stay when we found nothing.
-    current.missing = !spotifyHas || (S.alwaysOurs && (beatsSpotify() || waitingForOurs()));
-    current.override = spotifyHas && current.missing;
-    html.classList.toggle("sgl-override", current.override);
-    // We just started showing this song (e.g. "Always use MusicMax lyrics" kicked in):
-    // its translation wasn't computed while Spotify showed it.
+    current.missing = !spotifyHas;
+    // The lyrics may have arrived while our view was still settling: compute their
+    // translation as soon as they become visible.
     if (hasLyrics() !== !!current.shown) {
       current.shown = hasLyrics();
       if (current.shown) updateExtras();
@@ -541,13 +533,12 @@
 
     html.classList.toggle("sgl-has-lyrics", canOpen());
     placeBarButton();
-    coverSpotifyLyrics();
     card.place(hasLyrics() ? spotify.sidebarColumn() : null);
 
     // Mark the expanded view's lyrics tab so CSS can make it look enabled.
     const tab = spotify.lyricsTab();
     if (tab) {
-      if ((tab.disabled || current.override) && canOpen()) tab.dataset.sglTab = "";
+      if (tab.disabled && canOpen()) tab.dataset.sglTab = "";
       else delete tab.dataset.sglTab;
     }
 
@@ -555,8 +546,6 @@
       const container = spotify.expandedContainer();
       if (!(current.missing && (current.loading || canOpen()))) {
         closeView();
-        // We were asked for lyrics and have none: hand over to Spotify's.
-        if (fallbackNotice() && mic.getAttribute("aria-pressed") !== "true") mic.click();
       }
       else if (view.isEmbedded() && !container) closeView(); // expanded view minimized
       else if (!view.isEmbedded() && container && canOpen()) openView(); // expanded view opened: move inside it
@@ -581,7 +570,7 @@
       if (e.button !== 0 || !canOpen()) return;
       const mic = spotify.micButton();
       const tab = spotify.lyricsTab();
-      const ours = (b) => b && (b.disabled || current.override); // controls we answer for
+      const ours = (b) => b && b.disabled; // controls we answer for
       const onMic = ours(mic) && hit(e, mic);
       const onTab = ours(tab) && hit(e, tab);
       if (!onMic && !onTab) return;
@@ -597,47 +586,10 @@
     else if (view.isOpen()) {
       const inNowPlaying = view.isEmbedded();
       closeView();
-      leaveSpotifyLyrics();
       // Lyrics off from the mic: back to where you were, not to the big view's artwork.
       if (inNowPlaying) spotify.pressMinimizeNowPlaying();
     } else openView();
   }
-
-  // "Always use MusicMax lyrics": our view covers Spotify's lyrics. Closing ours must close
-  // theirs too, or they'd be left showing underneath.
-  let passThrough = false; // our own click on Spotify's mic, for Spotify to handle
-  let leftAt = 0;
-  function leaveSpotifyLyrics() {
-    if (!current?.override || !spotify.ownLyricsOpen()) return;
-    leftAt = Date.now();
-    const tab = spotify.lyricsTab();
-    if (tab?.getAttribute("aria-checked") === "true") return spotify.spotifyTabs()[0]?.click(); // back to the cover
-    passThrough = true;
-    try {
-      spotify.micButton()?.click(); // Spotify's mic toggles its lyrics page off
-    } finally {
-      passThrough = false;
-    }
-  }
-
-  // "Always use MusicMax lyrics": Spotify's mic and lyrics tab are enabled, so their own
-  // click must not also open Spotify's lyrics. A keyboard press (Enter/Space) arrives as
-  // a click with no pointer: handle it here.
-  addEventListener(
-    "click",
-    guard("click", (e) => {
-      if (passThrough || !current?.override || !canOpen()) return;
-      const mic = spotify.micButton();
-      const tab = spotify.lyricsTab();
-      const onMic = mic?.contains(e.target);
-      const onTab = tab?.contains(e.target);
-      if (!onMic && !onTab) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.detail === 0) toggleFrom(onTab);
-    }),
-    true
-  );
 
   // Another tab (artwork, Canvas...) chosen while our lyrics are in the expanded view.
   addEventListener(
@@ -683,9 +635,10 @@
   );
 
   addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || !view.isOpen()) return;
-    if (picker.isOpen() || view.settingsOpen() || isTyping(e)) return;
-    closeView();
+    if (e.key !== "Escape" || e.defaultPrevented || isTyping(e)) return;
+    if (picker.isOpen() || view.settingsOpen()) return;
+    if (view.isOpen()) return closeView();
+    if (pip.isOpen()) pip.close();
   });
 
   addEventListener("resize", () => {
@@ -701,15 +654,13 @@
     barBtn.remove();
     card.remove();
     spLyrics.reset();
-    html.classList.remove("sgl-has-lyrics", "sgl-override", "sgl-view-open", "sgl-tab-open", "sgl-hide-spotify");
-    html.style.removeProperty("--sgl-sub-scale");
-    html.style.removeProperty("--sgl-text-scale");
+    html.classList.remove("sgl-has-lyrics", "sgl-view-open", "sgl-tab-open");
     document.querySelectorAll("[data-sgl-tab]").forEach((t) => delete t.dataset.sglTab);
   }
 
   setInterval(guard("tick", () => on() && tick()), POLL_MS);
   setInterval(guard("sync", () => on() && syncNow()), SYNC_MS);
-  setInterval(guard("spotify-lyrics", () => on() && !covered() && spLyrics.update(S, current?.id, fallbackNotice())), POLL_MS);
+  setInterval(guard("spotify-lyrics", () => on() && spLyrics.update(S, current?.id)), POLL_MS);
   setTimeout(guard("startup", spotify.checkSelectors), 6000);
   log.info("content", `v${chrome.runtime.getManifest().version} running`, undefined, { forward: false });
   if (on()) guard("tick", tick)();

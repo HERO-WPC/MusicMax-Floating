@@ -124,11 +124,11 @@
 
       setNote: note.set,
 
-      // state: { title, result, loading, breakDots, extrasOff }
-      render({ title: songTitle, result, loading, breakDots, extrasOff }) {
+      // state: { title, result, loading, extrasOff }
+      render({ title: songTitle, result, loading, extrasOff }) {
         title.textContent = songTitle || "";
         const found = result?.status === "found";
-        list.render(found ? result : null, { breakDots });
+        list.render(found ? result : null);
         status.textContent = statusText(result, loading);
         status.hidden = !status.textContent;
         searchBtn.hidden = loading || found || !result;

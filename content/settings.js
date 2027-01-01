@@ -38,10 +38,6 @@
     {
       group: "Lyrics",
       items: [
-        { key: "textSize", label: "Text size", type: "choice", options: [["s", "S"], ["m", "M"], ["l", "L"], ["xl", "XL"]], default: "m" },
-        { key: "align", label: "Alignment", type: "choice", options: [["left", "Left"], ["center", "Center"]], default: "left" },
-        { key: "fade", label: "Fade other lines", type: "choice", options: [["light", "Light"], ["medium", "Medium"], ["strong", "Strong"]], default: "medium" },
-        { key: "breakDots", label: "Dots during instrumental breaks", type: "toggle", default: true },
         { key: "translate", label: "Show a translation under each line", type: "toggle", default: false },
         {
           key: "translateTo",
@@ -50,18 +46,6 @@
           options: LANGUAGES,
           default: LANGUAGES.some(([c]) => c === browserLang) ? browserLang : "en",
         },
-        { key: "translationSize", label: "Translation size", type: "choice", options: [["s", "S"], ["m", "M"], ["l", "L"]], default: "m" },
-        {
-          key: "alwaysOurs",
-          label: "Always use MusicMax lyrics (even when Spotify has its own)",
-          type: "toggle",
-          default: false,
-        },
-      ],
-    },
-    {
-      group: "Behavior",
-      items: [
         // Off by default: songs are looked up on LRCLIB only. Turning this on asks Chrome
         // for access to these sites (optional_host_permissions in the manifest).
         {
@@ -71,6 +55,30 @@
           default: false,
           origins: ["https://genius.com/*", "https://music.163.com/*"],
         },
+      ],
+    },
+    {
+      group: "Floating window",
+      items: [
+        { key: "pipOpacity", label: "Background opacity", type: "range", min: 55, max: 100, step: 5, default: 88 },
+        {
+          key: "pipFontSize",
+          label: "Text size",
+          type: "choice",
+          options: [
+            ["s", "S"],
+            ["m", "M"],
+            ["l", "L"],
+            ["xl", "XL"],
+          ],
+          default: "m",
+        },
+        { key: "pipShowNeighbors", label: "Show previous and next lines", type: "toggle", default: true },
+      ],
+    },
+    {
+      group: "Controls",
+      items: [
         { key: "shortcuts", label: "Keyboard shortcuts: L lyrics · P floating window", type: "toggle", default: true },
       ],
     },
@@ -79,6 +87,13 @@
   const DEFAULTS = Object.fromEntries(SCHEMA.flatMap((g) => g.items).map((i) => [i.key, i.default]));
   DEFAULTS.verbose = false;
   DEFAULTS.enabled = true; // the popup's "Turn off MusicMax" button
+  // Old versions saved keys for features that no longer exist (ambient, karaoke...).
+  // Ignore them on load: a missing or unknown old key must never break startup.
+  const known = (saved) => {
+    const out = {};
+    for (const key of Object.keys(DEFAULTS)) if (saved && key in saved) out[key] = saved[key];
+    return out;
+  };
 
   let current = { ...DEFAULTS };
   const listeners = new Set();
@@ -87,14 +102,14 @@
   const ready = chrome.storage.local
     .get("settings")
     .then((r) => {
-      current = { ...DEFAULTS, ...(r.settings || {}) };
+      current = { ...DEFAULTS, ...known(r.settings) };
       notify();
     })
     .catch(() => {});
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !changes.settings) return;
-    current = { ...DEFAULTS, ...(changes.settings.newValue || {}) };
+    current = { ...DEFAULTS, ...known(changes.settings.newValue) };
     notify();
   });
 
@@ -116,6 +131,16 @@
         await chrome.storage.local.set({ settings: { ...settings, ...batch } });
         for (const [k, v] of Object.entries(batch)) if (unsaved[k] === v) delete unsaved[k];
       })
+      .catch(() => {});
+    return writing;
+  }
+
+  function reset() {
+    current = { ...DEFAULTS };
+    for (const key of Object.keys(unsaved)) delete unsaved[key];
+    notify();
+    writing = writing
+      .then(() => chrome.storage.local.set({ settings: { ...DEFAULTS } }))
       .catch(() => {});
     return writing;
   }
@@ -202,6 +227,11 @@
       container.append(section);
     }
 
+    const resetBtn = el("button", "sgl-link-btn sgs-reset", "Reset to defaults");
+    resetBtn.type = "button";
+    resetBtn.addEventListener("click", () => reset());
+    container.append(resetBtn);
+
     const sync = (s) => {
       controls.forEach((c, key) => {
         c.sync(s[key]);
@@ -223,6 +253,7 @@
     ready,
     get: () => current,
     set,
+    reset,
     onChange: (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);

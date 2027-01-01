@@ -195,6 +195,7 @@
       snapshot: () => ({ texts, active }),
       // The latest translation (and note) for those lines, for the pop-out.
       extras: () => extras,
+      retry: () => loadExtras(),
       pressLine: (i) => lines[i]?.click(), // Spotify jumps the song to that line
       reset: () => detach(), // MusicMax turned off: take everything back out
     };

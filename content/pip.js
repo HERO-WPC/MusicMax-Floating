@@ -90,13 +90,15 @@
     // ---------- rendering ----------
 
     function setSource(text) {
-      source.textContent = text || "";
-      source.hidden = !text;
+      const value = text || "";
+      if (source.textContent !== value) source.textContent = value;
+      source.hidden = !value;
     }
 
     function setStatusText(text) {
-      status.textContent = text || "";
-      status.hidden = !text;
+      const value = text || "";
+      if (status.textContent !== value) status.textContent = value;
+      status.hidden = !value;
     }
 
     function showStatus(text) {

@@ -1,5 +1,5 @@
 {
-  "name": "musicmax",
+  "name": "musicmax-floating",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,5 +10,5 @@
     "icons": "node scripts/make-icons.mjs",
     "package": "npm test && node scripts/package.mjs"
   },
-  "version": "3.7.0"
+  "version": "0.1.0"
 }

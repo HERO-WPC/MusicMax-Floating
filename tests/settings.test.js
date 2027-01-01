@@ -1,4 +1,5 @@
-// content/settings.js against a fake chrome.storage, including quick successive changes.
+// content/settings.js against a fake chrome.storage, including quick successive changes,
+// legacy keys and the floating-window settings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -31,23 +32,30 @@ function setup(initial = {}) {
   return { settings: ctx.SGL.settings, store };
 }
 
-test("defaults fill in anything not saved; translate target follows the browser", async () => {
-  const { settings } = setup({ breakDots: false });
+const items = (settings) => settings.SCHEMA.flatMap((g) => g.items);
+const item = (settings, key) => items(settings).find((i) => i.key === key);
+
+test("defaults fill in anything not saved; old feature keys are ignored", async () => {
+  const { settings } = setup({ ambient: true, karaoke: true, textSize: "xl", glow: 50, secretStars: true, alwaysOurs: true });
   await settings.ready;
   const s = settings.get();
-  assert.equal(s.breakDots, false);
-  assert.equal(s.textSize, "m");
+  assert.equal(s.translate, false);
+  assert.equal(s.pipOpacity, 88);
+  assert.equal(s.pipShowNeighbors, true);
   assert.equal(s.translateTo, "fr");
+  for (const old of ["ambient", "karaoke", "textSize", "glow", "secretStars", "alwaysOurs"]) {
+    assert.equal(s[old], undefined, `${old} should be ignored`);
+  }
 });
 
 test("two quick changes are both saved (no lost update)", async () => {
-  const { settings, store } = setup({ textSize: "l" });
+  const { settings, store } = setup({ translateTo: "fr" });
   await settings.ready;
-  settings.set("breakDots", true);
-  await settings.set("translate", true);
-  assert.equal(store.settings.breakDots, true);
+  settings.set("translate", true);
+  await settings.set("pipShowNeighbors", false);
   assert.equal(store.settings.translate, true);
-  assert.equal(store.settings.textSize, "l"); // untouched keys survive
+  assert.equal(store.settings.pipShowNeighbors, false);
+  assert.equal(store.settings.translateTo, "fr"); // untouched keys survive
   assert.equal(settings.get().translate, true);
 });
 
@@ -55,18 +63,18 @@ test("many rapid changes end in the last value", async () => {
   const { settings, store } = setup();
   await settings.ready;
   let last;
-  for (let i = 0; i < 10; i++) last = settings.set("enabled", i % 2 === 0);
+  for (let i = 55; i <= 100; i += 5) last = settings.set("pipOpacity", i);
   await last;
-  assert.equal(store.settings.enabled, false);
+  assert.equal(store.settings.pipOpacity, 100);
 });
 
 test("listeners hear about changes", async () => {
   const { settings } = setup();
   await settings.ready;
   const seen = [];
-  settings.onChange((s) => seen.push(s.align));
-  await settings.set("align", "center");
-  assert.ok(seen.includes("center"));
+  settings.onChange((s) => seen.push(s.pipFontSize));
+  await settings.set("pipFontSize", "l");
+  assert.ok(seen.includes("l"));
 });
 
 test("Genius & NetEase are off by default and only optional permissions", async () => {
@@ -75,33 +83,54 @@ test("Genius & NetEase are off by default and only optional permissions", async 
   assert.equal(settings.get().extraSources, false);
   assert.equal(settings.get().source, undefined); // the old "preferred source" setting is gone
   const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
-  const item = settings.SCHEMA.flatMap((g) => g.items).find((i) => i.key === "extraSources");
-  assert.deepEqual([...item.origins], manifest.optional_host_permissions);
+  const extra = item(settings, "extraSources");
+  assert.deepEqual([...extra.origins], manifest.optional_host_permissions);
   assert.deepEqual(manifest.host_permissions, ["https://lrclib.net/*", "https://i.scdn.co/*"]);
 });
 
-test("MusicMax starts switched on; the off switch is saved like any setting", async () => {
+test("MusicMax starts switched on; removed Always-use is not a setting", async () => {
   const { settings, store } = setup();
   await settings.ready;
   assert.equal(settings.get().enabled, true);
   await settings.set("enabled", false);
   assert.equal(store.settings.enabled, false);
-  assert.equal(settings.get().alwaysOurs, false); // "Always use MusicMax lyrics" is opt-in
+  assert.equal(settings.get().alwaysOurs, undefined);
 });
 
-test("translation: size setting, and every language is offered once", async () => {
+test("translation: every language offered once, target follows the browser", async () => {
   const { settings } = setup();
   await settings.ready;
-  assert.equal(settings.get().translationSize, "m");
+  assert.equal(settings.get().translate, false);
+  assert.equal(settings.get().translateTo, "fr");
   const codes = settings.LANGUAGES.map(([code]) => code);
   assert.equal(new Set(codes).size, codes.length);
   for (const code of ["id", "vi", "th", "bn", "ta", "te", "zh-Hant"]) assert.ok(codes.includes(code), code);
 });
 
-test("fade setting: Light, Medium, Strong, with Medium as the default", async () => {
+test("settings schema is limited to the 0.1 target", async () => {
   const { settings } = setup();
   await settings.ready;
-  assert.equal(settings.get().fade, "medium");
-  const item = settings.SCHEMA.flatMap((g) => g.items).find((i) => i.key === "fade");
-  assert.deepEqual([...item.options.map(([v]) => v)], ["light", "medium", "strong"]);
+  assert.deepEqual(
+    Array.from(items(settings), (i) => i.key).sort(),
+    ["extraSources", "pipFontSize", "pipOpacity", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
+  );
+  const opacity = item(settings, "pipOpacity");
+  assert.deepEqual([opacity.min, opacity.max, opacity.step], [55, 100, 5]);
+  assert.equal(opacity.default, 88);
+  assert.deepEqual(Array.from(item(settings, "pipFontSize").options, ([value]) => value), ["s", "m", "l", "xl"]);
+  assert.equal(item(settings, "pipShowNeighbors").default, true);
+});
+
+test("reset restores every default, including the master switch", async () => {
+  const { settings, store } = setup({ translate: true, extraSources: true, pipOpacity: 60, enabled: false });
+  await settings.ready;
+  await settings.set("pipFontSize", "xl");
+  await settings.reset();
+  const s = settings.get();
+  assert.equal(s.translate, false);
+  assert.equal(s.extraSources, false);
+  assert.equal(s.pipOpacity, 88);
+  assert.equal(s.pipFontSize, "m");
+  assert.equal(s.enabled, true);
+  assert.equal(store.settings.pipOpacity, 88);
 });

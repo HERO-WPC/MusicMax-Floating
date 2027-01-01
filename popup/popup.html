@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>MusicMax</title>
+    <title>MusicMax Floating</title>
     <link rel="stylesheet" href="../settings.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
@@ -11,8 +11,8 @@
       <div class="hero-row">
         <img class="logo" src="../icons/icon48.png" alt="" width="40" height="40" />
         <div class="hero-text">
-          <h1>MusicMax</h1>
-          <p class="tagline">Lyrics &amp; karaoke for Spotify Web</p>
+          <h1>MusicMax Floating</h1>
+          <p class="tagline">Floating lyrics for Spotify Web</p>
           <button id="howTo" type="button" class="link-btn">How to use</button>
         </div>
         <span id="version" class="chip"></span>
@@ -34,22 +34,6 @@
 
       <div id="settings"></div>
 
-      <section class="card support">
-        <h2 class="card-title">Enjoying MusicMax?</h2>
-        <a id="rate" class="rate" href="#" target="_blank" rel="noopener">
-          <span class="stars" aria-hidden="true">★★★★★</span>
-          <span>Rate it on the store</span>
-        </a>
-        <a id="feedback" class="row-link" href="#" target="_blank" rel="noopener" hidden>
-          <span>Report an issue or request a feature</span>
-          <span aria-hidden="true">›</span>
-        </a>
-        <a id="coffee" class="row-link" href="#" target="_blank" rel="noopener">
-          <span>☕ Buy me a coffee</span>
-          <span aria-hidden="true">›</span>
-        </a>
-      </section>
-
       <section class="card">
         <h2 class="card-title">Saved lyrics</h2>
         <p class="muted">Up to 500 songs are kept so replays load instantly. Songs you picked yourself are never removed.</p>
@@ -68,8 +52,14 @@
         </div>
       </details>
 
-      <p class="hint"><kbd>L</kbd> lyrics · <kbd>F</kbd> full screen · <kbd>P</kbd> pop out · right-click a line to share it</p>
+      <p class="hint"><kbd>L</kbd> lyrics · <kbd>P</kbd> floating window · <kbd>Esc</kbd> close</p>
       <p class="hint"><button id="newsOpen" type="button" class="link-btn">See what's new</button></p>
+
+      <p class="muted attribution">
+        A simplified, non-commercial fork of
+        <a id="upstream" href="https://github.com/Allouche-Adam/MusicMax" target="_blank" rel="noopener">MusicMax</a>.
+        Lyrics stay on your device; the upstream project's PolyForm Noncommercial license still applies.
+      </p>
 
       <section class="power">
         <button id="power" type="button" class="power-btn">Turn off MusicMax</button>

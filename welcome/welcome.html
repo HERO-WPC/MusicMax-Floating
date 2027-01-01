@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Welcome to MusicMax</title>
+    <title>Welcome to MusicMax Floating</title>
     <link rel="icon" href="../icons/icon32.png" />
     <link rel="stylesheet" href="../settings.css" />
     <link rel="stylesheet" href="welcome.css" />
@@ -14,8 +14,8 @@
     <main>
       <header class="hero">
         <img src="../icons/icon128.png" alt="" width="72" height="72" />
-        <h1>MusicMax is ready</h1>
-        <p>Nothing to set up. Play a song on Spotify Web and MusicMax finds the lyrics Spotify is missing, on its own.</p>
+        <h1>MusicMax Floating is ready</h1>
+        <p>Play a song on Spotify Web and MusicMax finds the lyrics Spotify is missing, then shows them in a compact floating window.</p>
         <a class="cta" id="openSpotify" href="https://open.spotify.com" target="_blank" rel="noopener">Open Spotify Web</a>
       </header>
 
@@ -32,13 +32,13 @@
         </article>
         <article class="step">
           <span class="num">3</span>
-          <h2>Make it yours</h2>
-          <p>The <b>gear</b> in the lyrics view, or the MusicMax icon in Chrome's toolbar, opens every setting.</p>
+          <h2>Float the lyrics</h2>
+          <p>Press <kbd>P</kbd> or use the button next to Spotify's mic. The compact window shows the current line, translation and neighbouring lines.</p>
         </article>
       </section>
 
       <section class="card" aria-labelledby="optionsTitle">
-        <h2 id="optionsTitle">Three things you might want</h2>
+        <h2 id="optionsTitle">Two things you might want</h2>
 
         <div class="sgs-row featured">
           <span class="sgs-label">
@@ -46,14 +46,6 @@
             <small>Checked when the open lyrics library has nothing. Your browser asks you to allow them once.</small>
           </span>
           <button id="extraSources" class="sgs-switch" role="switch" type="button" aria-label="Find more lyrics with Genius and NetEase"></button>
-        </div>
-
-        <div class="sgs-row">
-          <span class="sgs-label">
-            <b>Use the MusicMax look for every song</b> <span class="beta">beta</span><br />
-            <small>Karaoke fill, moving cover and break dots, even on songs Spotify has lyrics for.</small>
-          </span>
-          <button id="alwaysOurs" class="sgs-switch" role="switch" type="button" aria-label="Use the MusicMax look for every song"></button>
         </div>
 
         <div class="sgs-row">
@@ -72,29 +64,19 @@
         <p class="saved" id="saved" aria-live="polite"></p>
       </section>
 
-      <!-- Chrome and Brave only (Document Picture-in-Picture): welcome.js hides it elsewhere. -->
-      <section class="popout" data-needs-popout aria-labelledby="popoutTitle">
-        <img src="popout.webp" width="244" height="316" alt="The pop-out window: song, synced lyrics and play buttons in a small window" />
-        <div>
-          <h2 id="popoutTitle">Pop the lyrics out</h2>
-          <p>A small window that stays on top of every app, so the lyrics follow you while you work, game or browse. It has the play buttons too.</p>
-          <p>Press <kbd>P</kbd> on Spotify, or click the button next to the mic.</p>
-        </div>
-      </section>
-
       <section class="tips">
-        <p><kbd>L</kbd> lyrics · <span data-needs-popout><kbd>P</kbd> pop out · </span><kbd>F</kbd> full screen · <kbd>Esc</kbd> close · right-click a line to share it as an image</p>
+        <p><kbd>L</kbd> lyrics · <span data-needs-popout><kbd>P</kbd> floating window · </span><kbd>Esc</kbd> close</p>
         <p class="muted">MusicMax only sends the song title, artist and length to the lyrics services. No account, no tracking.</p>
       </section>
 
       <footer>
-        <a href="https://chromewebstore.google.com/detail/musicmax/ofhnlejlgcdpbbcbchlgeoeiljaageij/reviews" target="_blank" rel="noopener">Leave a review</a>
+        <a href="https://github.com/Allouche-Adam/MusicMax" target="_blank" rel="noopener">Upstream MusicMax</a>
         <span aria-hidden="true">·</span>
-        <a href="https://buymeacoffee.com/thock" target="_blank" rel="noopener">Buy me a coffee</a>
+        <a href="https://github.com/Allouche-Adam/MusicMax/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
       </footer>
     </main>
 
-    <!-- More below the fold (the options and the pop-out): goes away once you scroll. -->
+    <!-- More below the fold (the options): goes away once you scroll. -->
     <div class="more-below is-gone" id="moreBelow">
       <button type="button" aria-label="Scroll down for more">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>

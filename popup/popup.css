@@ -248,54 +248,14 @@ details[open] summary {
   cursor: pointer;
 }
 
-/* ---------- support card ---------- */
-
-.rate {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 0.15s;
+.attribution {
+  margin-top: 14px;
+  text-align: center;
+  line-height: 1.45;
 }
 
-.rate:hover {
-  background: rgba(255, 255, 255, 0.09);
-}
-
-.stars {
-  font-size: 18px;
-  letter-spacing: 2px;
-  background: var(--accent);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.row-link {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 6px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 13.5px;
-  text-decoration: none;
-  transition: background-color 0.15s;
-}
-
-.row-link:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-}
-
-.row-link[hidden] {
-  display: none;
+.attribution a {
+  color: inherit;
 }
 
 .hint {

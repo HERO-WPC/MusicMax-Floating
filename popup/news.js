@@ -2,11 +2,11 @@
 // Announce a release by changing `id` and `items` (and `intro`, an optional first line). Bug-fix releases leave this file alone,
 // so they stay silent. Used by the popup and the background worker.
 globalThis.MUSICMAX_NEWS = {
-  id: "3.7",
-  intro: "It's even better now!",
+  id: "0.1",
+  intro: "A smaller, focused MusicMax.",
   items: [
-    "Song not found? One click adds Genius & NetEase",
-    "The current line stands out more: see \"Fade other lines\"",
-    "\"How to use\" is now at the top of this popup",
+    "New compact floating window: previous, current and next line with translation",
+    "Settings now focus on lyrics, translation, sources and the floating window",
+    "Removed ambient light, karaoke, romanization, sharing and fullscreen",
   ],
 };

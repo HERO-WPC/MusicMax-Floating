@@ -1,9 +1,7 @@
-// Links used by the popup and the background worker. Paste your Google Form links in
-// feedbackForm and uninstallForm: while one is empty, its button / page is left out.
+// Links used by the popup and the background worker. MusicMax Floating keeps the upstream
+// attribution and does not send people to the upstream author's feedback/uninstall forms.
 globalThis.MUSICMAX_LINKS = {
-  feedbackForm: "https://forms.gle/FxpTK7UoFkboU39x7",
-  uninstallForm: "https://forms.gle/iaFYtz2iknjQ8Fsq6",
-  chromeReviews: "https://chromewebstore.google.com/detail/musicmax/ofhnlejlgcdpbbcbchlgeoeiljaageij/reviews",
-  firefoxReviews: "https://addons.mozilla.org/firefox/addon/musicmax-lyrics-for-spotify/reviews/",
-  coffee: "https://buymeacoffee.com/thock",
+  upstream: "https://github.com/Allouche-Adam/MusicMax",
+  feedbackForm: "",
+  uninstallForm: "",
 };

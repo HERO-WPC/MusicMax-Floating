@@ -69,12 +69,12 @@
       b.style.bottom = `${Math.max(12, h.bottom - s.bottom + 20)}px`;
     }
 
-    render(result, { breakDots = true } = {}) {
+    render(result) {
       this.result = result;
       this.active = -2;
       const synced = !!result?.synced;
       let data = result?.lines || [];
-      if (synced && breakDots && data.length && data[0].t > INTRO_BREAK) data = [{ t: 0, text: "" }, ...data];
+      if (synced && data.length && data[0].t > INTRO_BREAK) data = [{ t: 0, text: "" }, ...data];
       this.data = data;
       this.root.classList.toggle("is-synced", synced);
 
@@ -84,7 +84,7 @@
         if (ln.text) text.textContent = ln.text;
         else {
           d.classList.add("is-break");
-          if (synced && breakDots) text.append(el("span", "sgl-dot"), el("span", "sgl-dot"), el("span", "sgl-dot"));
+          if (synced) text.append(el("span", "sgl-dot"), el("span", "sgl-dot"), el("span", "sgl-dot"));
           else text.textContent = "♪";
         }
         d.append(text);
