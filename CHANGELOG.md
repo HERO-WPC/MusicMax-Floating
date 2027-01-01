@@ -2,6 +2,26 @@
 
 Newest first. Versions 3.6.1 to 3.6.3 shipped together as 3.6.3.
 
+MusicMax Floating 0.1.0 is a simplified fork of upstream MusicMax 3.7.0 at commit
+`b254faa`. The upstream history follows the fork entry for credit and traceability.
+
+## 0.1.0 — 2027-01-02
+- Rebuilt the Document Picture-in-Picture window as a compact dark lyric view: previous,
+  current and next line, current translation, source, elapsed/total time and a progress
+  bar. The window only renders state calculated by the content script.
+- Added settings for floating-window opacity, text size and previous/next visibility, plus
+  a reset-to-defaults action.
+- Removed ambient light, karaoke fill, romanization, sparkle effects, lyric image sharing,
+  fullscreen lyrics and the “Always use MusicMax lyrics” override, with their modules,
+  settings, styles, message handlers and tests.
+- Kept LRCLIB, optional Genius and NetEase, manual “Wrong lyrics?” selection, cache,
+  playback timing, translation and the in-page view/card for songs Spotify does not cover.
+- Added `content/pip-state.js` and Node regression coverage for the floating-window slice,
+  clock, progress and lifecycle/manifest guards.
+- Edge 158 load and PiP checks are recorded in `docs/browser-check.md`.
+
+## Upstream MusicMax history
+
 ## Unreleased
 - README: the "Chrome users" badge said "not found"; it now shows a number typed in by hand (98).
 - License: PolyForm Noncommercial 1.0.0 (was MIT). Free for non-commercial use with credit; making money from it needs a paid license. Added CONTRIBUTING.md.

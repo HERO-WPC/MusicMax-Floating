@@ -46,5 +46,9 @@ older install cannot fail startup. A reset action restores the defaults.
 - No Tauri, Rust, Native Messaging, React or build-step migration.
 - Document Picture-in-Picture remains browser-managed; the implementation does not claim
   native click-through, fixed Hyprland positioning or native Wayland window control.
-- Unit tests cover Node-only logic. The on-page content scripts and the PiP window still
-  need a live Edge/Chromium check.
+- Unit tests cover Node-only logic. The PiP DOM was checked live in Edge 158; Spotify
+  playback paths still need a signed-in Spotify profile.
+
+The 0.1 check was carried out in Edge 158 on Arch/Hyprland; results and remaining
+Spotify-login checks are in [browser-check.md](browser-check.md). The Node suite passes with
+106 tests.

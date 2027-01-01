@@ -2,6 +2,36 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## MusicMax Floating 0.1 removes the visual extras and Always-use
+The fork keeps lyric lookup, timing, translation, manual search and the in-page view/card. Ambient light, karaoke, romanization, sparkles, image sharing, fullscreen and the “Always use MusicMax lyrics” override were removed together with their settings and modules.
+Why: 0.1 is a focused floating-lyrics product; those features accounted for most of the settings surface and the largest page-override path.
+Rejected: keeping hidden settings or half-wired controls; a settings UI that still offers features 0.1 cannot display.
+Affects: `content/settings.js`, `content/main.js`, `content/spotify-lyrics.js`, `content/lyrics.js`, `manifest.json`, removed `ambient.js`, `sparkles.js`, `share.js`, and the tests.
+
+## The floating window owns no lyric engine
+`content/pip.js` renders lines, active index, translation, source and progress supplied by `content/main.js`; `content/pip-state.js` holds the pure slice/clock helpers.
+Why: a second query path, LRC parser or playback timer would drift from the page view and duplicate work the upstream sync logic already does.
+Rejected: fetching lyrics or tracking Spotify position inside the PiP; reusing `LyricsList` and its karaoke DOM inside a small window.
+Affects: the PiP opens with what main already computed; translation can still be triggered by a click inside the PiP and `spLyrics.retry()`.
+
+## Legacy settings are ignored, and reset writes the known defaults
+Loading filters saved settings to the current schema. A saved value for a removed feature is ignored instead of breaking startup; reset writes a clean default object.
+Why: existing users upgrade with old keys such as `karaoke`, `ambient` or `alwaysOurs` in storage.
+Rejected: deleting unknown keys while reading every page; a missing default crashing on an old upgrade.
+Affects: `content/settings.js`, `tests/settings.test.js`.
+
+## Document PiP stays browser-managed; no native-window promises
+The fork does not add Hyprland rules, a title-based window matcher, click-through emulation or a Tauri/native backend. Documentation states the observed browser limits.
+Why: in the Edge 158 Wayland check the PiP appeared as a generic `Microsoft-edge` floating client, its native title inherited the opener, and the requested initial size was ignored. Those are browser/compositor properties, not something a content script can reliably control.
+Rejected: fragile title/class rules and claiming OS-level always-on-top or placement.
+Affects: `docs/browser-check.md`; future 0.2 decisions about a native window would need a separate design.
+
+## The Firefox package gets its own add-on id
+`GECKO_ID` is now `musicmax-floating@thock` instead of upstream `musicmax@thock`.
+Why: a separate fork should not collide with the upstream add-on if both are installed.
+Rejected: reusing the upstream id; dropping Firefox packaging.
+Affects: `scripts/package.mjs`, `tests/package.test.js`.
+
 ## README: Chrome user count is typed in by hand
 The "Chrome users" badge is a static shields.io badge. Update the number from the store dashboard.
 Why: shields.io's live users badge says "not found" for every extension tried (2026-12-22). Its version and rating badges still work, so those stay live.
