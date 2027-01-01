@@ -1,0 +1,74 @@
+// The floating window's pure helpers and a few architectural guards.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+function load() {
+  const ctx = {};
+  ctx.globalThis = ctx;
+  vm.runInNewContext(readFileSync(new URL("../content/pip-state.js", import.meta.url), "utf8"), ctx);
+  return ctx.SGL.pipState;
+}
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test("pip state: before the first timed line, the first line is next", () => {
+  const { windowItems } = load();
+  const lines = [{ t: 0, text: "one" }, { t: 1, text: "two" }];
+  assert.deepEqual(plain(windowItems(lines, -1)), {
+    previous: null,
+    current: null,
+    next: { line: lines[0], index: 0 },
+  });
+});
+
+test("pip state: previous/current/next around an index", () => {
+  const { windowItems } = load();
+  const lines = [{ t: 0, text: "one" }, { t: 1, text: "two" }, { t: 2, text: "three" }];
+  assert.deepEqual(plain(windowItems(lines, 0)), { previous: null, current: { line: lines[0], index: 0 }, next: { line: lines[1], index: 1 } });
+  assert.deepEqual(plain(windowItems(lines, 1)), {
+    previous: { line: lines[0], index: 0 },
+    current: { line: lines[1], index: 1 },
+    next: { line: lines[2], index: 2 },
+  });
+  assert.deepEqual(plain(windowItems(lines, 2)), { previous: { line: lines[1], index: 1 }, current: { line: lines[2], index: 2 }, next: null });
+});
+
+test("pip state: indices clamp, and no lines is empty", () => {
+  const { windowItems } = load();
+  const lines = [{ text: "one" }, { text: "two" }];
+  assert.equal(windowItems(lines, 99).current.index, 1);
+  assert.equal(windowItems(lines, -99).current, null);
+  assert.deepEqual(plain(windowItems([], 2)), { previous: null, current: null, next: null });
+});
+
+test("pip state: clock and progress are defensive", () => {
+  const { formatClock, progressFraction } = load();
+  assert.equal(formatClock(0), "00:00");
+  assert.equal(formatClock(138), "02:18");
+  assert.equal(formatClock(242.9), "04:02");
+  assert.equal(formatClock(3723), "1:02:03");
+  assert.equal(formatClock(-4), "00:00");
+  assert.equal(formatClock(undefined), "00:00");
+  assert.equal(progressFraction(30, 120), 0.25);
+  assert.equal(progressFraction(999, 120), 1);
+  assert.equal(progressFraction(10, 0), 0);
+});
+
+test("floating window owns no second lyrics engine or playback timer", () => {
+  const src = readFileSync(new URL("../content/pip.js", import.meta.url), "utf8");
+  assert.ok(!/setInterval|sendMessage|LyricsList/.test(src), "pip.js must only render the state it is given");
+  assert.match(src, /pagehide/);
+  assert.match(src, /removeEventListener/);
+  assert.match(src, /onClose/);
+});
+
+test("manifest loads pip-state before pip and no removed modules", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+  const scripts = manifest.content_scripts[0].js;
+  assert.ok(scripts.includes("content/pip-state.js"));
+  assert.ok(scripts.indexOf("content/pip-state.js") < scripts.indexOf("content/pip.js"));
+  for (const removed of ["content/ambient.js", "content/sparkles.js", "content/share.js"]) {
+    assert.ok(!scripts.includes(removed), `${removed} should not be loaded`);
+  }
+});

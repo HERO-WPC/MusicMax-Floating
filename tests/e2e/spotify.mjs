@@ -1,5 +1,5 @@
 // Scripted live test of MusicMax on the Spotify web player (not part of `npm test`).
-// Starts Brave with its own test profile and the unpacked extension, drives it over the
+// Starts a Chromium browser with its own test profile and the unpacked extension, drives it over the
 // Chrome DevTools Protocol (Node's built-in WebSocket: no dependencies) and prints a text
 // timeline of MusicMax's state, instead of clicking on screenshots.
 //
@@ -7,8 +7,8 @@
 //   npm run e2e:play -- <track url, spotify:track:… or id> [--seconds 30] [--clear-cache] [--sound]
 //
 // Why Brave: Spotify needs Widevine (DRM) to play, which Chrome for Testing / Playwright's
-// Chromium don't ship, and Google Chrome 137+ ignores --load-extension. Brave has both.
-// Another browser: set MUSICMAX_BROWSER to its .exe.
+// Chromium don't ship, and Google Chrome 137+ ignores --load-extension. Brave and Edge have both.
+// Another browser: set MUSICMAX_BROWSER to its binary or .exe.
 
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
@@ -132,16 +132,16 @@ const PROBE = `(() => {
     playing: S.isPlaying(),
     pos: S.positionText(),
     hasLyrics: html.contains("sgl-has-lyrics"),
-    override: html.contains("sgl-override"),
     mic: !mic ? "missing" : mic.disabled ? "disabled" : "enabled",
     card: !!document.querySelector(".sgl-card"),
     view: html.contains("sgl-view-open"), // .sgl-view stays in the page while closed
+    pip: !!(globalThis.documentPictureInPicture?.window),
   };
 })()`;
 
 const yn = (b) => (b ? "yes" : "no");
 const describeState = (s) =>
-  `${s.playing ? "playing" : "paused "} ${String(s.pos ?? "-").padStart(5)}  "${s.song}"  has-lyrics=${yn(s.hasLyrics)} override=${yn(s.override)} mic=${s.mic} card=${yn(s.card)} view=${yn(s.view)}`;
+  `${s.playing ? "playing" : "paused "} ${String(s.pos ?? "-").padStart(5)}  "${s.song}"  has-lyrics=${yn(s.hasLyrics)} mic=${s.mic} card=${yn(s.card)} view=${yn(s.view)} pip=${yn(s.pip)}`;
 
 function trackUrl(song) {
   const id = song?.match(/(?:track[/:])?([A-Za-z0-9]{22})(?:\?|$)/)?.[1];
