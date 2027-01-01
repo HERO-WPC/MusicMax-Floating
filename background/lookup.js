@@ -6,7 +6,7 @@
 // manual search when the user turns them on (see background/index.js).
 // Every step is written to `trace` so the log shows why a result was (or wasn't) picked.
 
-import { cleanTitle, rank, norm, MIN_SCORE } from "./match.js";
+import { cleanTitle, rank, norm, matchNorm, MIN_SCORE } from "./match.js";
 import { unsync } from "./lrc.js";
 
 const SYNC_ORDER = ["LRCLIB", "NetEase"];
@@ -39,8 +39,9 @@ export function betterResult(first, more) {
 }
 
 // Bump when the automatic ranking/selection logic changes in a way that can turn an old plain
-// LRCLIB result into a synced one. Cached plain results without this version are rechecked once.
-export const CACHE_SELECTION = 2;
+// LRCLIB result into a synced one (including matching or query folding). Cached plain results
+// without this version are rechecked once.
+export const CACHE_SELECTION = 3;
 
 // Whether a saved entry can be shown as-is. Hand-picked lyrics always win. A plain LRCLIB
 // result saved before CACHE_SELECTION may have missed a synced upload, so it is rechecked once.
@@ -177,9 +178,9 @@ export function dedupe(candidates) {
 
 // Share of the query's words found in the candidate's title + artist (0..1).
 export function queryOverlap(q, c) {
-  const words = String(q).split(/\s+/).map(norm).filter(Boolean);
+  const words = String(q).split(/\s+/).map(matchNorm).filter(Boolean);
   if (!words.length) return 0;
-  const hay = norm(`${c.title} ${c.artist}`);
+  const hay = matchNorm(`${c.title} ${c.artist}`);
   return words.filter((w) => hay.includes(w)).length / words.length;
 }
 

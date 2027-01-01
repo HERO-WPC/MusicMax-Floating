@@ -40,6 +40,10 @@ plain JavaScript with no build step; the optional native companion has its own R
   on equal scores and closer durations. Bump `CACHE_SELECTION` in `background/lookup.js` when
   that selection logic changes, so old plain LRCLIB caches are rechecked once while manual
   picks stay usable.
+- Title/artist matching folds Traditional Chinese to Simplified through
+  `background/hanzi.js` (OpenCC's t2s table). LRCLIB automatic lookup retries the folded
+  title+artist when no synced upload is found and manual queries try both; `trackKey()` keeps
+  the unfolded text so existing caches and manual picks remain valid.
 - The user interface is Simplified Chinese. Provider ids stay in English internally; map
   them with `SGL.sourceName()` for display.
 - `content/main.js` runs code at load: declare `let`/`const` state near the top of the file, or startup can crash (a function can run before a variable declared lower down exists).

@@ -1,5 +1,7 @@
 // Deciding whether a search result is the song that's playing.
 
+import { toSimplified } from "./hanzi.js";
+
 export const MIN_SCORE = 3; // artist match (2) + at least a partial title match (1)
 
 // "Song - Remastered 2011" / "Song (feat. X)" / "Song - Live at Wembley" -> "Song"
@@ -22,6 +24,10 @@ export function norm(s) {
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
+// Matching only: fold Traditional Chinese to Simplified so Spotify's 羅大佑 can match
+// LRCLIB's 罗大佑. Cache keys keep using norm() so existing saved lyrics are preserved.
+export const matchNorm = (s) => toSimplified(norm(s));
+
 // Cache key for a track. Spotify's track ID isn't reliably on the page, so artists + title.
 export function trackKey(track) {
   return `${(track.artists || []).map(norm).join(",")}|${norm(track.title)}`;
@@ -32,10 +38,10 @@ const LIVE = /\blive\b/i;
 
 // hit: {title, artist, duration?}  want: {title, artists[], duration?}
 export function scoreMatch(hit, want) {
-  const wantTitle = norm(cleanTitle(want.title));
-  const hitTitle = norm(cleanTitle(hit.title));
-  const wantArtists = (want.artists || []).map(norm).filter(Boolean);
-  const hitArtist = norm(hit.artist);
+  const wantTitle = matchNorm(cleanTitle(want.title));
+  const hitTitle = matchNorm(cleanTitle(hit.title));
+  const wantArtists = (want.artists || []).map(matchNorm).filter(Boolean);
+  const hitArtist = matchNorm(hit.artist);
   let score = 0;
 
   if (hitArtist && wantArtists.some((a) => hitArtist.includes(a) || a.includes(hitArtist))) score += 2;

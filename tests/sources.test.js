@@ -41,6 +41,92 @@ test("LRCLIB: a non-array response is treated as no results", async () => {
   assert.deepEqual(await lrclib.search({ q: "x" }), []);
 });
 
+test("LRCLIB: a plain exact search falls back to the Simplified artist", async () => {
+  const urls = [];
+  const record = (id, artistName, synced) => ({
+    id,
+    trackName: "京城夜",
+    artistName,
+    duration: 261 + (synced ? 2 : 0),
+    plainLyrics: "a\nb\nc",
+    syncedLyrics: synced ? "[00:01.00]a\n[00:02.00]b\n[00:03.00]c" : "",
+  });
+  const lrclib = createLrclib(
+    http({
+      "api/search": (url) => {
+        const decoded = decodeURIComponent(url);
+        urls.push(decoded);
+        return {
+          body: [
+            decoded.includes("artist_name=羅大佑")
+              ? record(1, "羅大佑", false)
+              : record(2, "罗大佑", true),
+          ],
+        };
+      },
+    }),
+  );
+  const list = await lrclib.search({ title: "京城夜", artist: "羅大佑" });
+  assert.equal(urls.length, 2);
+  assert.ok(urls[1].includes("artist_name=罗大佑"));
+  assert.deepEqual(list.map((c) => c.ref).sort(), [1, 2]);
+  assert.equal(list.find((c) => c.ref === 2).synced, true);
+});
+
+test("LRCLIB: no fallback when the exact search already has synced lyrics", async () => {
+  let calls = 0;
+  const lrclib = createLrclib(
+    http({
+      "api/search": () => {
+        calls++;
+        return {
+          body: [
+            {
+              id: 1,
+              trackName: "愛人同志",
+              artistName: "羅大佑",
+              duration: 246,
+              plainLyrics: "a\nb\nc",
+              syncedLyrics: "[00:01.00]a\n[00:02.00]b\n[00:03.00]c",
+            },
+          ],
+        };
+      },
+    }),
+  );
+  const list = await lrclib.search({ title: "愛人同志", artist: "羅大佑" });
+  assert.equal(calls, 1);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].synced, true);
+});
+
+test("LRCLIB: manual search also tries the Simplified query", async () => {
+  const urls = [];
+  const lrclib = createLrclib(
+    http({
+      "api/search": (url) => {
+        const decoded = decodeURIComponent(url);
+        urls.push(decoded);
+        return {
+          body: [
+            {
+              id: decoded.includes("罗大佑") ? 2 : 1,
+              trackName: "京城夜",
+              artistName: decoded.includes("罗大佑") ? "罗大佑" : "羅大佑",
+              duration: 261,
+              plainLyrics: "a\nb\nc",
+              syncedLyrics: "",
+            },
+          ],
+        };
+      },
+    }),
+  );
+  const list = await lrclib.search({ q: "羅大佑 京城夜" });
+  assert.equal(urls.length, 2);
+  assert.deepEqual(list.map((c) => c.ref).sort(), [1, 2]);
+});
+
 test("NetEase: parses search and timed lyrics, strips credits", async () => {
   const ne = createNetease(
     http({

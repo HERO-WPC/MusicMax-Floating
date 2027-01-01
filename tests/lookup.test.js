@@ -202,6 +202,7 @@ test("queryOverlap works with non-Latin queries", () => {
   assert.equal(queryOverlap("summrs rino", { title: "Rino Hercules", artist: "Summrs" }), 1);
   assert.equal(queryOverlap("summrs rino", { title: "那些年", artist: "胡夏" }), 0);
   assert.equal(queryOverlap("", { title: "x", artist: "y" }), 0);
+  assert.equal(queryOverlap("羅大佑", { title: "京城夜", artist: "罗大佑" }), 1);
 });
 
 test("fetchCandidate: unknown source is a clear error", async () => {
@@ -237,6 +238,7 @@ test("optional sources: asked when LRCLIB has nothing or no timing, synced lyric
 test("cache usability rechecks plain LRCLIB results saved before the current selection", () => {
   const plain = { status: "found", source: "LRCLIB", synced: false };
   assert.equal(cacheUsable({ result: plain }), false);
+  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION - 1 }), false);
   assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION }, { extras: false }), true);
   assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION, extras: true }, { extras: true }), true);
   assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION, extras: false }, { extras: true }), false);

@@ -2,6 +2,27 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## Traditional and Simplified Chinese share one lyric match
+Matching folds Traditional Chinese to Simplified with a single-character table generated
+from OpenCC's t2s data (`background/hanzi.js`). `scoreMatch` uses the folded title and
+artist, while `trackKey` keeps the existing unfolded text so saved lyrics, manual picks and
+colors stay reachable. LRCLIB's automatic title+artist search retries the folded query if the
+exact query returned no synced upload; manual free-text queries merge both variants. The
+mapping is used only to find and rank lyrics, never to rewrite the displayed lyric text or
+the stored cache key. `CACHE_SELECTION` is 3, so a plain LRCLIB result cached by the previous
+selection is checked once more.
+Why: LRCLIB may list a synced upload only under one script. Spotify's "羅大佑 - 京城夜"
+matched nine plain uploads, while the synced upload is listed as "罗大佑"; the exact artist
+query could never see it. Matching alone would not fix it either, because that synced
+candidate had a lower artist score than the plain exact-name upload.
+Rejected: changing `norm`/`trackKey` (it would invalidate existing caches and manual picks);
+querying only the title (the LRCLIB title-only result page did not contain the synced
+upload); relying on LRCLIB to convert scripts; fuzzy artist overlap alone (it would not find
+the candidate and risks accepting a different artist); treating plain lyrics as timed.
+Affects: `background/hanzi.js`, `background/match.js`, `background/sources/lrclib.js`,
+`background/lookup.js`, `tests/match.test.js`, `tests/sources.test.js`,
+`tests/lookup.test.js`.
+
 ## Synced LRCLIB uploads beat equally scored plain ones
 `rank` now breaks score ties by preferring a candidate with synced lyrics, then the
 recording length closest to the current track. The automatic lookup still fetches one
