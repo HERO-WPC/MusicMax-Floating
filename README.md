@@ -8,6 +8,8 @@
 基于 <a href="https://github.com/Allouche-Adam/MusicMax">Allouche-Adam/MusicMax</a> 的非商业精简分支。<br>
 版本 0.1.0 · 上游 MusicMax 3.7.0（commit <code>b254faa</code>）· 简体中文界面</p>
 
+<p><a href="https://github.com/HERO-WPC/MusicMax-Floating">GitHub 仓库</a> · <a href="https://github.com/HERO-WPC/MusicMax-Floating/issues">问题反馈</a></p>
+
 </div>
 
 > [!NOTE]
@@ -41,7 +43,7 @@ MusicMax Floating 保留 MusicMax 查找、同步和翻译缺失歌词的能力�
 ## 从源码安装
 
 ```sh
-git clone <你的 fork 地址> MusicMax-Floating
+git clone https://github.com/HERO-WPC/MusicMax-Floating.git
 cd MusicMax-Floating
 npm install
 npm test

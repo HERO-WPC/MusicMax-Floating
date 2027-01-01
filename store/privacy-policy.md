@@ -46,7 +46,7 @@ Native Messaging 把已算好的歌名、歌词、译文、进度和设置交给
 
 ## 联系方式
 
-有关这个分支的问题，请使用分支仓库的 issue 跟踪器。上游项目地址：
-https://github.com/Allouche-Adam/MusicMax
+有关这个分支的问题，请使用[分支仓库的 issue 跟踪器](https://github.com/HERO-WPC/MusicMax-Floating/issues)。
+上游项目地址：https://github.com/Allouche-Adam/MusicMax
 
 MusicMax Floating 是独立项目，与 Spotify 没有隶属或背书关系。

@@ -12,5 +12,18 @@
     "native:install": "node scripts/install-native.mjs",
     "package": "npm test && node scripts/package.mjs"
   },
+  "description": "Spotify Web 补全歌词的非商业精简分支，带透明极简的原生悬浮歌词窗口。",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HERO-WPC/MusicMax-Floating.git"
+  },
+  "homepage": "https://github.com/HERO-WPC/MusicMax-Floating#readme",
+  "bugs": {
+    "url": "https://github.com/HERO-WPC/MusicMax-Floating/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "version": "0.1.0"
 }
