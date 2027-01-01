@@ -8,7 +8,7 @@
 基于 <a href="https://github.com/Allouche-Adam/MusicMax">Allouche-Adam/MusicMax</a> 的非商业精简分支。<br>
 版本 0.1.0 · 上游 MusicMax 3.7.0（commit <code>b254faa</code>）· 简体中文界面</p>
 
-<p><a href="https://github.com/HERO-WPC/MusicMax-Floating">GitHub 仓库</a> · <a href="https://github.com/HERO-WPC/MusicMax-Floating/issues">问题反馈</a></p>
+<p><a href="https://github.com/HERO-WPC/MusicMax-Floating/actions/workflows/test.yml"><img src="https://github.com/HERO-WPC/MusicMax-Floating/actions/workflows/test.yml/badge.svg" alt="Tests"></a> · <a href="https://github.com/HERO-WPC/MusicMax-Floating">GitHub 仓库</a> · <a href="https://github.com/HERO-WPC/MusicMax-Floating/issues">问题反馈</a></p>
 
 </div>
 
