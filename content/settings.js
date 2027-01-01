@@ -62,16 +62,6 @@
       ],
     },
     {
-      group: "Look",
-      items: [
-        { key: "background", label: "Lyrics background", type: "choice", options: [["cover", "Moving cover"], ["flat", "Flat color"]], default: "cover" },
-        { key: "ambient", label: "Ambient light around covers & videos", type: "toggle", default: true },
-        { key: "ambientSpotify", label: "Ambient light on Spotify's own lyrics", type: "toggle", default: true },
-        { key: "glow", label: "Glow strength", type: "range", min: 10, max: 100, step: 5, default: 75 },
-        { key: "pulse", label: "Pulse the light on each new line", type: "toggle", default: true },
-      ],
-    },
-    {
       group: "Behavior",
       items: [
         // Off by default: songs are looked up on LRCLIB only. Turning this on asks Chrome
@@ -84,15 +74,6 @@
           origins: ["https://genius.com/*", "https://music.163.com/*"],
         },
         { key: "shortcuts", label: "Keyboard shortcuts: L lyrics · F full screen · P pop out", type: "toggle", default: true },
-      ],
-    },
-    {
-      // Folded at the bottom: fun extras, off by default.
-      group: "Secret ✨",
-      collapsed: true,
-      items: [
-        { key: "secretStars", label: "Stars fly off each new lyric line", type: "toggle", default: false },
-        { key: "secretCursor", label: "Sparkle trail behind the cursor", type: "toggle", default: false },
       ],
     },
   ];

@@ -23,8 +23,7 @@
   // getExtras(texts, onNote) → Promise<{ roma, trans, note }> (arrays aligned with texts);
   // onNote(note) reports progress while it runs
   // getTiming() → synced lines [{ t, text }] for the playing song, or null
-  // onLine(lineEl) → a new line started, in play order (not after a seek)
-  SGL.createSpotifyLyrics = ({ getExtras, getTiming, onLine }) => {
+  SGL.createSpotifyLyrics = ({ getExtras, getTiming }) => {
     let container = null;
     let observer = null;
     let lines = [];
@@ -229,19 +228,16 @@
       // no mutations at all), so the current line is re-read four times a second too.
       // follow: keep tracking the current line even with no effect on (for the pop-out).
       sync(S, { pos, paused, jumped, follow }) {
-        const stars = S.secretStars;
         if (!S.karaoke) clearFill();
-        if (!container || (!S.karaoke && !stars && !follow)) return;
+        if (!container || (!S.karaoke && !follow)) return;
         const now = performance.now();
         if (activeDirty || jumped || now - lastCheck > 250) {
           activeDirty = false;
           lastCheck = now;
           const idx = currentIndex();
           if (idx !== active || jumped) {
-            const fresh = !jumped && idx > active && idx - active <= 2;
             active = idx;
             if (S.karaoke) startFill(pos);
-            if (stars && fresh && texts[idx] && texts[idx] !== "♪") onLine?.(lines[idx]);
           }
         }
         fillEl?.classList.toggle("sgl-sp-paused", !!paused);

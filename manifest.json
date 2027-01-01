@@ -53,8 +53,6 @@
         "content/share.js",
         "content/pip-state.js",
         "content/pip.js",
-        "content/ambient.js",
-        "content/sparkles.js",
         "content/spotify-lyrics.js",
         "content/main.js"
       ],

@@ -185,114 +185,6 @@ html.sgl-tab-open [role="radiogroup"]:not(.sgs-segmented) [role="radio"][aria-ch
   text-underline-offset: 0.12em;
 }
 
-/* ---------- ambient light (content/ambient.js) ---------- */
-
-/* The wrapper around a big cover/video gets the glow canvas as its previous sibling. */
-[data-sgl-glow-host] {
-  position: relative;
-}
-
-[data-sgl-glow-frame] {
-  position: relative;
-}
-
-/* Laid out small (see ambient.js), blurred small, then scaled up: --sgl-k is the
-   shrink factor, 1.3 makes the glow 30% bigger than the media. */
-.sgl-glow {
-  --sgl-k: 8;
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(calc(var(--sgl-k) * 1.3));
-  transition: opacity 0.8s ease;
-  will-change: transform, opacity; /* blur is done in the canvas itself: GPU only stretches it */
-}
-
-.sgl-glow.is-lit {
-  opacity: var(--sgl-glow, 0.75);
-}
-
-.sgl-glow.is-pulse {
-  animation: sgl-glow-pulse 0.9s ease-out;
-}
-
-@keyframes sgl-glow-pulse {
-  25% {
-    transform: scale(calc(var(--sgl-k) * 1.42));
-    opacity: 1;
-  }
-}
-
-/* Inside our lyrics view: the cover, blurred and slowly turning, behind the lyrics.
-   Same trick: a 64px image, blurred at that size, scaled up to cover the view. */
-.sgl-view-ambient {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.5;
-  transition: opacity 0.6s ease;
-}
-
-.sgl-view-ambient canvas {
-  --sgl-k: 40;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-  animation: sgl-drift 60s linear infinite;
-  will-change: transform; /* turning is done by the GPU, no repaint */
-}
-
-.sgl-view-ambient.is-pulse {
-  animation: sgl-ambient-pulse 0.9s ease-out;
-}
-
-@keyframes sgl-drift {
-  from {
-    transform: scale(var(--sgl-k)) rotate(0deg);
-  }
-  50% {
-    transform: scale(calc(var(--sgl-k) * 1.15)) rotate(180deg);
-  }
-  to {
-    transform: scale(var(--sgl-k)) rotate(360deg);
-  }
-}
-
-/* Behind Spotify's own lyrics: our layer sits under its scroller, painted in Spotify's
-   lyrics color, and Spotify's colored background inside the scroller is made clear. */
-.sgl-lyrics-ambient {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Spotify's own background: a flat color on one layer, a color gradient on another. */
-[data-sgl-clear-bg] {
-  background-color: transparent !important;
-  background-image: none !important;
-}
-
-/* Opacity only: the cheapest thing to animate. */
-@keyframes sgl-ambient-pulse {
-  25% {
-    opacity: 0.8;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sgl-view-ambient img {
-    animation: none;
-    transform: scale(var(--sgl-k));
-  }
-}
-
 /* ---------- full lyrics view ---------- */
 
 .sgl-view {
@@ -892,16 +784,6 @@ html.sgl-view-open.sgl-override [data-testid="lyrics-button"]::after {
   border-radius: 50%;
   background: #1ed760;
   transform: translateX(-50%);
-}
-
-/* Secret effects (sparkles.js): stars over everything, never in the way of clicks. */
-.sgl-sparkles {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 2147483001;
-  pointer-events: none;
 }
 
 /* ---------- pop-out window (pip.js) ---------- */

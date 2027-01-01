@@ -36,7 +36,6 @@ test("defaults fill in anything not saved; translate target follows the browser"
   await settings.ready;
   const s = settings.get();
   assert.equal(s.karaoke, false);
-  assert.equal(s.ambient, true);
   assert.equal(s.textSize, "m");
   assert.equal(s.translateTo, "fr");
 });
@@ -56,9 +55,9 @@ test("many rapid changes end in the last value", async () => {
   const { settings, store } = setup();
   await settings.ready;
   let last;
-  for (let i = 10; i <= 100; i += 10) last = settings.set("glow", i);
+  for (let i = 0; i < 10; i++) last = settings.set("enabled", i % 2 === 0);
   await last;
-  assert.equal(store.settings.glow, 100);
+  assert.equal(store.settings.enabled, false);
 });
 
 test("listeners hear about changes", async () => {
@@ -88,17 +87,6 @@ test("MusicMax starts switched on; the off switch is saved like any setting", as
   await settings.set("enabled", false);
   assert.equal(store.settings.enabled, false);
   assert.equal(settings.get().alwaysOurs, false); // "Always use MusicMax lyrics" is opt-in
-});
-
-test("secret effects: a folded section at the bottom, everything off by default", async () => {
-  const { settings } = setup();
-  await settings.ready;
-  const s = settings.get();
-  assert.equal(s.secretStars, false);
-  assert.equal(s.secretCursor, false);
-  const last = settings.SCHEMA.at(-1);
-  assert.equal(last.collapsed, true);
-  assert.equal(last.items.map((i) => i.key).join(), "secretStars,secretCursor");
 });
 
 test("translation: size setting, and every language is offered once", async () => {

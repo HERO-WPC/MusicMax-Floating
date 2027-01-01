@@ -25,7 +25,6 @@
   //   attempts, retryAt, lang, trans, romaji }
   let current = null;
   let mirrored = ""; // the Spotify lines the pop-out is showing
-  let spotifyLight = null; // the light on Spotify's lyrics: on, off, or not set yet
   let lastPath = location.pathname;
   let S = settings.get();
   const clock = sync.createClock();
@@ -117,8 +116,6 @@
       openingPip = false;
     }
   }
-  const ambient = SGL.createAmbient();
-  const sparkles = SGL.createSparkles();
   const share = SGL.createShare({
     getInfo: () =>
       current && { title: current.title, artists: current.artists, cover: current.cover, theme: current.color, source: current.result?.source },
@@ -142,7 +139,6 @@
     },
     // LRCLIB's synced lyrics for the song give each Spotify line its timing.
     getTiming: () => (current?.result?.status === "found" && current.result.synced ? current.result.lines : null),
-    onLine: (lineEl) => sparkles.burst(lineEl, getComputedStyle(lineEl).getPropertyValue("--lyrics-color-background").trim()),
   });
 
   const found = () => current?.result?.status === "found";
@@ -182,7 +178,6 @@
       node.style.setProperty("--sgl-bg", bg);
       node.style.setProperty("--sgl-tint", tint);
     }
-    sparkles.setColor(theme?.bg);
   }
   applyTheme(null);
 
@@ -195,11 +190,8 @@
     html.style.setProperty("--sgl-text-scale", opts.scale);
     view.list.setOptions(opts);
     card.list.setOptions(opts);
-    ambient.setOptions({ glows: on() && S.ambient, pulse: S.pulse, strength: S.glow / 100 });
-    sparkles.setOptions({ stars: on() && S.secretStars, cursor: on() && S.secretCursor });
     hideSpotifyLyrics();
     if (!on()) shutDown();
-    view.setAmbient({ enabled: S.background === "cover", cover: current?.cover });
     if (prev === next) return;
     if (prev.breakDots !== S.breakDots) render();
     else if (["translate", "translateTo", "romanize"].some((k) => prev[k] !== S[k])) updateExtras();
@@ -216,20 +208,10 @@
   settings.onChange(guard("settings", applySettings));
   applySettings(S);
 
-  // The light on Spotify's lyrics runs only when they're on screen: with Always-use they're
-  // usually under our view (it'd cost performance for nothing), except when they're the fallback.
-  function lightSpotifyLyrics() {
-    const want = on() && S.ambientSpotify && (!S.alwaysOurs || !!fallbackNotice());
-    if (want === spotifyLight) return;
-    spotifyLight = want;
-    ambient.setOptions({ spotifyLyrics: want });
-  }
-
   // Always-use: Spotify's lyrics stay hidden unless we end up with nothing for the song. On
   // page load `current` isn't known yet: hide for a few seconds, never for good, so a change
   // on Spotify's side can't leave someone with no lyrics at all.
   function hideSpotifyLyrics() {
-    lightSpotifyLyrics();
     const starting = !current && performance.now() < 8000;
     const ours = current && (waitingForOurs() || beatsSpotify());
     html.classList.toggle("sgl-hide-spotify", on() && S.alwaysOurs && (starting || !!ours));
@@ -247,7 +229,6 @@
   function render() {
     const result = current?.result;
     view.render({ title: current?.title, result, loading: current?.loading, breakDots: S.breakDots, extrasOff: !S.extraSources });
-    view.setAmbient({ enabled: S.background === "cover", cover: current?.cover });
     card.list.render(found() ? result : null, { breakDots: S.breakDots });
     if (current) pip.setTrack(current);
     pip.render({ result, loading: current?.loading, breakDots: S.breakDots, extrasOff: !S.extraSources });
@@ -501,7 +482,6 @@
 
   // ---------- following the song ----------
 
-  let pulsedLine = -1;
   let wasPaused = false;
 
   // Pop-out on a song where Spotify's lyrics are the better ones: show those. They only exist
@@ -543,18 +523,6 @@
     if (pip.isOpen()) pip.setActive(idx);
     wasPaused = paused;
 
-    // A new line is being sung: pulse the ambient light (not for instrumental breaks).
-    if (idx !== pulsedLine) {
-      const fresh = idx > pulsedLine && idx - pulsedLine <= 2; // not after a seek
-      pulsedLine = idx;
-      if (fresh && hasLyrics() && data[idx]?.text) {
-        if (ambient.pulseEnabled()) {
-          ambient.pulse();
-          if (view.isOpen() && S.background === "cover") view.pulse();
-        }
-        sparkles.burst(lists()[0]?.lines[idx]); // nothing unless the secret stars are on
-      }
-    }
   }
 
   // ---------- "Wrong lyrics?" / manual search ----------
@@ -647,7 +615,6 @@
     picker.close();
     share.close();
     pickerTrack = null;
-    pulsedLine = -1;
     html.classList.remove("sgl-has-lyrics");
     hideSpotifyLyrics();
     // Spotify has lyrics for the new song: don't leave our view up while we settle.
@@ -876,7 +843,6 @@
 
   setInterval(guard("tick", () => on() && tick()), POLL_MS);
   setInterval(guard("sync", () => on() && syncNow()), SYNC_MS);
-  setInterval(guard("ambient", () => on() && ambient.update(current?.cover)), POLL_MS);
   setInterval(guard("spotify-lyrics", () => on() && !covered() && spLyrics.update(S, current?.id, fallbackNotice())), POLL_MS);
   setTimeout(guard("startup", spotify.checkSelectors), 6000);
   log.info("content", `v${chrome.runtime.getManifest().version} running`, undefined, { forward: false });
