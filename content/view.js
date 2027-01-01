@@ -15,7 +15,7 @@
     return "";
   }
 
-  SGL.createView = ({ onClose, onSeek, onWrongLyrics, onShare, onSearchManually, onAllowExtras, onPopOut }) => {
+  SGL.createView = ({ onClose, onSeek, onWrongLyrics, onSearchManually, onAllowExtras, onPopOut }) => {
     const root = el("div", "sgl-view");
     root.hidden = true;
 
@@ -23,12 +23,11 @@
     const title = el("div", "sgl-view-title");
     const actions = el("div", "sgl-actions");
     const gearBtn = iconButton("gear", "Lyrics settings", () => toggleSettings());
-    const fsBtn = iconButton("fullscreen", "Enter full screen", () => toggleFullscreen());
     const closeBtn = iconButton("collapse", "Close lyrics", () => onClose());
     // Pop-out window: Chrome only (Document Picture-in-Picture).
     const popBtn = iconButton("popout", "Pop out lyrics (P)", () => onPopOut());
     popBtn.hidden = !("documentPictureInPicture" in window);
-    actions.append(gearBtn, popBtn, fsBtn, closeBtn);
+    actions.append(gearBtn, popBtn, closeBtn);
     header.append(title, actions);
 
     const scroll = el("div", "sgl-view-scroll");
@@ -44,7 +43,7 @@
     extrasBtn.addEventListener("click", () => onAllowExtras());
     extras.append(extrasBtn, el("p", "sgl-extras-hint", "They have many of the songs missing here. Allow them once and MusicMax checks them for every song."));
     const note = SGL.noteBar();
-    const list = new SGL.LyricsList({ className: "sgl-view-lines", anchor: 0.35, onSeek, onShare });
+    const list = new SGL.LyricsList({ className: "sgl-view-lines", anchor: 0.35, onSeek });
     list.attachScroller(scroll);
 
     const footer = el("div", "sgl-view-footer");
@@ -85,25 +84,11 @@
       gearBtn.classList.toggle("is-on", show);
     }
 
-    function toggleFullscreen() {
-      if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
-      else root.requestFullscreen().catch((err) => SGL.log.warn("view", `full screen refused: ${err.message}`));
-    }
-
-    document.addEventListener("fullscreenchange", () => {
-      const fs = document.fullscreenElement === root;
-      fsBtn.setIcon(fs ? "exitFullscreen" : "fullscreen", fs ? "Exit full screen" : "Enter full screen");
-      requestAnimationFrame(() => {
-        list.recenter();
-      });
-    });
-
     return {
       root,
       list,
       isOpen: () => !root.hidden,
       isEmbedded: () => root.classList.contains("sgl-embedded"),
-      isFullscreen: () => document.fullscreenElement === root,
       settingsOpen: () => !settingsPanel.hidden,
       toggleSettings,
 
@@ -126,7 +111,6 @@
       },
 
       close() {
-        if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
         toggleSettings(false);
         root.hidden = true;
       },
@@ -137,8 +121,6 @@
         root.style.top = `${top}px`;
         root.style.bottom = `${bottom}px`;
       },
-
-      toggleFullscreen,
 
       setNote: note.set,
 

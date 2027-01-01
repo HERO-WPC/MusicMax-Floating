@@ -151,16 +151,6 @@ const handlers = {
     return inflight.get(key);
   },
 
-  // The cover as a data: URL, so the page can draw it into a share image without
-  // "tainting" the canvas (a tainted canvas can't be exported).
-  coverData: async ({ url }) => {
-    const blob = await http.blob(url);
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return { dataUrl: `data:${blob.type || "image/jpeg"};base64,${btoa(bin)}` };
-  },
-
   // The in-page settings panel can't ask for permissions (content scripts have no
   // chrome.permissions): open the toolbar popup, where the switch can.
   // `focus`: the setting the popup scrolls to and highlights.

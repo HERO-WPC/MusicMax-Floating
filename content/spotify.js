@@ -67,7 +67,7 @@
   const micButton = () => $(SEL.mic);
 
   // Our own UI (the settings panel's segmented buttons are radios in a radiogroup too).
-  const isOurs = (el) => !!el?.closest?.(".sgl-view, .sgl-card, .sgl-menu");
+  const isOurs = (el) => !!el?.closest?.(".sgl-view, .sgl-card");
 
   // Spotify's expanded-view tabs (artwork / Canvas / artist / lyrics), never ours.
   function spotifyTabs() {

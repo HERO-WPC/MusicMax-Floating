@@ -1,5 +1,5 @@
 // "Wrong lyrics?" panel: search every source, pick the right song; the choice is saved
-// for good. Lives inside the big view so it works there, embedded or full screen.
+// for good. Lives inside the big view so it works there, embedded or as an overlay.
 
 (() => {
   const SGL = globalThis.SGL;

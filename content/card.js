@@ -1,12 +1,11 @@
 // "Lyrics" card in the Now Playing sidebar, like Spotify's own: a short preview that
-// follows the song, "Show more" to read further, buttons for settings, full screen and
-// the big view.
+// follows the song, "Show more" to read further, and buttons for settings and the big view.
 
 (() => {
   const SGL = globalThis.SGL;
   const { el, iconButton } = SGL;
 
-  SGL.createCard = ({ onOpenView, onFullscreen, onSettings, onSeek, onShare }) => {
+  SGL.createCard = ({ onOpenView, onSettings, onSeek }) => {
     let expanded = false;
     const root = el("div", "sgl-card");
 
@@ -14,13 +13,12 @@
     const actions = el("div", "sgl-actions");
     actions.append(
       iconButton("gear", "Lyrics settings", () => onSettings()),
-      iconButton("fullscreen", "Enter full screen", () => onFullscreen()),
       iconButton("expand", "Open lyrics view", () => onOpenView())
     );
     header.append(el("h2", "sgl-card-title", "Lyrics"), actions);
 
     const body = el("div", "sgl-card-body");
-    const list = new SGL.LyricsList({ className: "sgl-card-lines", anchor: 0.2, onSeek, onShare });
+    const list = new SGL.LyricsList({ className: "sgl-card-lines", anchor: 0.2, onSeek });
     list.attachScroller(body);
     body.append(list.root);
 

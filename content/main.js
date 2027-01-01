@@ -34,23 +34,17 @@
     onClose: () => closeView(),
     onSeek: seek,
     onWrongLyrics: () => openPicker(),
-    onShare: (ln, e) => shareLine(ln, e),
     onSearchManually: () => openPicker(),
     onPopOut: () => togglePip(),
     onAllowExtras: allowExtras,
   });
   const card = SGL.createCard({
     onOpenView: () => openView(),
-    onFullscreen: () => {
-      openView({ overlay: true });
-      view.toggleFullscreen();
-    },
     onSettings: () => {
       openView();
       view.toggleSettings(true);
     },
     onSeek: seek,
-    onShare: (ln, e) => shareLine(ln, e),
   });
   const picker = SGL.createPicker({ mount: view.root, onSearch, onChoose, onReset });
   // Pop-out lyrics window. While it's open it drives the timing from its own timer: this tab's
@@ -114,11 +108,6 @@
       openingPip = false;
     }
   }
-  const share = SGL.createShare({
-    getInfo: () =>
-      current && { title: current.title, artists: current.artists, cover: current.cover, theme: current.color, source: current.result?.source },
-  });
-
   // Translation on Spotify's own lyrics.
   const spLyrics = SGL.createSpotifyLyrics({
     getExtras: async (texts, onNote) => {
@@ -141,13 +130,11 @@
   // Worth replacing Spotify's own lyrics for: timed lyrics, or the ones you picked. Plain
   // lyrics (usually from Genius) are not: Spotify's are official and usually timed.
   const beatsSpotify = () => found() && (current.result.synced || current.result.manual);
-  // Full screen lyrics stay up from song to song, ours or not (closing would exit full screen).
-  const fullscreen = () => view.isOpen() && view.isFullscreen();
   // "Always use MusicMax lyrics" and this song's first lookup hasn't answered yet: the song
   // counts as ours until then, so Spotify's own lyrics never flash in. Retries after a failed
   // lookup don't count: they run quietly behind Spotify's lyrics.
   const waitingForOurs = () => S.alwaysOurs && !current?.result;
-  // Our view covers Spotify's lyrics: no point translating or filling them underneath.
+  // Our view covers Spotify's lyrics: no point translating them underneath.
   const covered = () => view.isOpen() && !!current?.override;
   // Lyrics to show (sidebar card, synced effects).
   const on = () => S.enabled !== false; // the popup's "Turn off MusicMax" button
@@ -364,7 +351,6 @@
 
   function closeView() {
     picker.close();
-    share.close();
     view.close();
     html.classList.remove("sgl-view-open", "sgl-tab-open");
   }
@@ -374,33 +360,6 @@
     clock.jump(t);
     syncNow(true);
   }
-
-  function shareLine(ln, e) {
-    const i = view.list.data.indexOf(ln);
-    const line = (i >= 0 ? view.list.lines[i] : null) || e.target.closest(".sgl-line");
-    const sub = line?.querySelector(".sgl-trans")?.textContent || line?.querySelector(".sgl-roma")?.textContent;
-    share.open(ln, e, sub);
-  }
-
-  // Spotify's own lyrics (songs it has lyrics for) can be shared too: right-click a line
-  // in its lyrics page, expanded view or sidebar card. Our own lines handle this above.
-  const SPOTIFY_LINE = '[data-testid="lyrics-line"]';
-  addEventListener(
-    "contextmenu",
-    guard("share", (e) => {
-      const line = e.target.closest?.(SPOTIFY_LINE);
-      if (!on() || !line || line.closest(".sgl-view, .sgl-card") || !current) return;
-      const main = line.firstElementChild && !line.firstElementChild.classList.contains("sgl-sub") ? line.firstElementChild : line;
-      const text = main.textContent.trim();
-      const sub = line.querySelector(":scope > .sgl-trans, :scope > .sgl-roma")?.textContent;
-      if (!text || text === "♪") return;
-      e.preventDefault();
-      // Spotify's own lyrics color as the card's background (its line colors can be dark).
-      const bg = getComputedStyle(line).getPropertyValue("--lyrics-color-background").trim();
-      share.open({ text }, e, sub || null, { source: "Spotify", theme: bg ? { bg } : current.color });
-    }),
-    true,
-  );
 
   // ---------- following the song ----------
 
@@ -525,13 +484,12 @@
     card.collapse();
     card.remove();
     picker.close();
-    share.close();
     pickerTrack = null;
     html.classList.remove("sgl-has-lyrics");
     hideSpotifyLyrics();
     // Spotify has lyrics for the new song: don't leave our view up while we settle.
     const mic = spotify.micButton();
-    if (view.isOpen() && mic && !mic.disabled && !S.alwaysOurs && !fullscreen()) closeView();
+    if (view.isOpen() && mic && !mic.disabled && !S.alwaysOurs) closeView();
     render();
     log.debug("track", `now playing ${label(t)}`);
   }
@@ -565,17 +523,17 @@
     const mic = spotify.micButton();
     const spotifyHas = !!mic && !mic.disabled;
     // Look the song up when we'll show it, or when the floating window needs its lines.
-    if (!spotifyHas || S.alwaysOurs || fullscreen() || pip.isOpen()) {
+    if (!spotifyHas || S.alwaysOurs || pip.isOpen()) {
       current.duration ??= spotify.duration();
       const due = !current.result || (current.result.status === "error" && Date.now() >= (current.retryAt ?? Infinity));
       if (due && !current.loading) load(current);
     }
     // "missing" = we show the lyrics. Spotify's own stay when we found nothing.
-    current.missing = !spotifyHas || (S.alwaysOurs && (beatsSpotify() || waitingForOurs())) || fullscreen();
+    current.missing = !spotifyHas || (S.alwaysOurs && (beatsSpotify() || waitingForOurs()));
     current.override = spotifyHas && current.missing;
     html.classList.toggle("sgl-override", current.override);
     // We just started showing this song (e.g. "Always use MusicMax lyrics" kicked in):
-    // its translation / romanization weren't computed while Spotify showed it.
+    // its translation wasn't computed while Spotify showed it.
     if (hasLyrics() !== !!current.shown) {
       current.shown = hasLyrics();
       if (current.shown) updateExtras();
@@ -595,8 +553,7 @@
 
     if (view.isOpen()) {
       const container = spotify.expandedContainer();
-      if (fullscreen()) view.place();
-      else if (!(current.missing && (current.loading || canOpen()))) {
+      if (!(current.missing && (current.loading || canOpen()))) {
         closeView();
         // We were asked for lyrics and have none: hand over to Spotify's.
         if (fallbackNotice() && mic.getAttribute("aria-pressed") !== "true") mic.click();
@@ -695,15 +652,14 @@
 
   // Anything you type into (Spotify's search box, our picker, settings...) is left alone.
   const TYPING =
-    'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"], .sgl-picker, .sgl-settings, .sgl-menu';
+    'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"], .sgl-picker, .sgl-settings';
   function isTyping(e) {
     const target = e.composedPath?.()[0] || e.target;
     const active = document.activeElement;
     return !!(target?.closest?.(TYPING) || active?.closest?.(TYPING) || active?.isContentEditable);
   }
 
-  // Shortcuts: L = lyrics (ours, or Spotify's own when it has them), F = full screen,
-  // P = pop-out window.
+  // Shortcuts: L = lyrics (ours, or Spotify's own when it has them), P = floating window.
   // Plain keys only (no Ctrl/Alt/Cmd), never while typing, never on key repeat.
   addEventListener(
     "keydown",
@@ -718,8 +674,7 @@
           if (!mic || mic.disabled) return;
           mic.click();
         }
-      } else if (key === "f" && view.isOpen()) view.toggleFullscreen();
-      else if (key === "p") togglePip();
+      } else if (key === "p") togglePip();
       else return;
       e.preventDefault();
       e.stopPropagation();
@@ -728,7 +683,7 @@
   );
 
   addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || !view.isOpen() || document.fullscreenElement) return;
+    if (e.key !== "Escape" || e.defaultPrevented || !view.isOpen()) return;
     if (picker.isOpen() || view.settingsOpen() || isTyping(e)) return;
     closeView();
   });

@@ -50,7 +50,6 @@
         "content/view.js",
         "content/card.js",
         "content/picker.js",
-        "content/share.js",
         "content/pip-state.js",
         "content/pip.js",
         "content/spotify-lyrics.js",
