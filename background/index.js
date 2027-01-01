@@ -10,6 +10,7 @@ import { trackKey } from "./match.js";
 import { createGenius } from "./sources/genius.js";
 import { createLrclib } from "./sources/lrclib.js";
 import { createNetease } from "./sources/netease.js";
+import { createNativeBridge } from "./native.js";
 import "../popup/links.js"; // globalThis.MUSICMAX_LINKS
 import "../popup/news.js"; // globalThis.MUSICMAX_NEWS
 
@@ -28,6 +29,7 @@ const auto = createLookup({ sources: [lrclib], log });
 const extra = createLookup({ sources: [genius, netease], log });
 const all = createLookup({ sources: [lrclib, genius, netease], log });
 const EXTRA_ORIGINS = ["https://genius.com/*", "https://music.163.com/*"];
+const native = createNativeBridge({ log });
 
 async function extraOn() {
   const { settings } = await storage.get("settings");
@@ -212,13 +214,17 @@ const handlers = {
     log.clear();
     return { ok: true };
   },
+
+  nativeToggle: (_msg, sender) => native.toggle(sender),
+  nativeState: (msg, sender) => native.update(msg, sender),
+  nativeClose: (msg, sender) => native.close(sender),
 };
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const handler = handlers[msg?.type];
   if (!handler) return;
   Promise.resolve()
-    .then(() => handler(msg))
+    .then(() => handler(msg, sender))
     .then(sendResponse, (err) => {
       log.error(msg.type, err.message, err);
       sendResponse({ error: err.message });

@@ -26,6 +26,23 @@
     let translation = [];
     let mirrorTranslation = [];
     let active = -2; // -2: not set yet, -1: before the first timed line
+    let viewKind = "status"; // status | synced | plain
+    let sourceText = "";
+    let statusText = "";
+    let trackData = { title: "", artists: [] };
+    let settingsState = { opacity: 0.78, fontScale: 1 };
+    let noteState = null;
+    let noteTimer = 0;
+    let progressData = { position: 0, duration: 0, fraction: 0, time: "00:00" };
+    const listeners = new Set();
+
+    function emit() {
+      for (const listener of [...listeners]) {
+        try {
+          listener();
+        } catch {}
+      }
+    }
 
     const root = el("div", "sgl-pip");
     root.setAttribute("role", "region");
@@ -97,29 +114,34 @@
 
     function setSource(text) {
       const value = text || "";
+      sourceText = value;
       if (source.textContent !== value) source.textContent = value;
       source.hidden = !value;
     }
 
     function setStatusText(text) {
       const value = text || "";
+      statusText = value;
       if (status.textContent !== value) status.textContent = value;
       status.hidden = !value;
     }
 
     function showStatus(text) {
+      viewKind = "status";
       windowBox.hidden = true;
       plainBox.hidden = true;
       setStatusText(text);
     }
 
     function showWindow() {
+      viewKind = "synced";
       setStatusText("");
       windowBox.hidden = false;
       plainBox.hidden = true;
     }
 
     function showPlain() {
+      viewKind = "plain";
       setStatusText("");
       windowBox.hidden = true;
       plainBox.hidden = false;
@@ -150,24 +172,18 @@
     function renderSlots() {
       const data = mode === "mirror" ? mirrorTexts : lines;
       const trans = mode === "mirror" ? mirrorTranslation : translation;
-      const items = SGL.pipState.windowItems(data, active);
+      const model = SGL.pipState.slotModel({ data, translation: trans, active, synced, showNeighbors });
       for (const name of ["previous", "current", "next"]) {
         const slot = slots[name];
-        const entry = items[name];
-        let show = !!entry;
-        // Before the first timed line, the current slot keeps its place and shows a
-        // neutral mark; the first line is offered as "next".
-        if (name === "current" && !entry && synced) show = true;
-        if (name !== "current" && !showNeighbors) show = false;
-        slot.button.hidden = !show;
-        slot.index = entry ? entry.index : null;
-        if (!show) continue;
-        const original = entry ? entry.line.text || "♪" : "♪";
-        slot.orig.textContent = original;
-        setTranslation(slot.trans, entry ? trans[entry.index] : "", original);
-        slot.button.dataset.index = entry ? String(entry.index) : "";
-        slot.button.disabled = !entry || !clickable(entry.index);
-        slot.button.setAttribute("aria-label", entry ? original : "暂无当前歌词");
+        const entry = model[name];
+        slot.button.hidden = !entry.show;
+        slot.index = entry.index;
+        if (!entry.show) continue;
+        slot.orig.textContent = entry.text;
+        setTranslation(slot.trans, entry.translation, entry.text);
+        slot.button.dataset.index = entry.index != null ? String(entry.index) : "";
+        slot.button.disabled = entry.index == null || !clickable(entry.index);
+        slot.button.setAttribute("aria-label", entry.index == null ? "暂无当前歌词" : entry.text);
       }
     }
 
@@ -205,6 +221,7 @@
       setSource("");
       if (loading || !result) {
         showStatus("正在加载歌词…");
+        emit();
         return;
       }
       if (result.status === "found") {
@@ -218,10 +235,12 @@
           showPlain();
           renderPlain();
         }
+        emit();
         return;
       }
       if (result.status === "error") showStatus(`无法加载歌词：${result.error}`);
       else showStatus("没有找到这首歌的歌词。");
+      emit();
     }
 
     // Spotify's own lines (no timing in the page). Highlight follows Spotify's active
@@ -237,6 +256,7 @@
       setSource("Spotify");
       showWindow();
       renderSlots();
+      emit();
     }
 
     function setStatus(text) {
@@ -247,6 +267,49 @@
       active = -2;
       setSource("Spotify");
       showStatus(text);
+      emit();
+    }
+
+    function snapshot() {
+      const base = {
+        v: 1,
+        mode,
+        synced,
+        track: { title: trackData.title, artists: [...trackData.artists] },
+        source: sourceText,
+        note: noteState
+          ? { text: noteState.text || "", button: noteState.button || "", brief: !!noteState.brief }
+          : null,
+        progress: { ...progressData },
+        settings: {
+          opacity: settingsState.opacity,
+          fontScale: settingsState.fontScale,
+          showNeighbors: !!showNeighbors,
+        },
+      };
+      if (viewKind === "synced") {
+        const data = mode === "mirror" ? mirrorTexts : lines;
+        const trans = mode === "mirror" ? mirrorTranslation : translation;
+        const model = SGL.pipState.slotModel({ data, translation: trans, active, synced, showNeighbors });
+        const view = {};
+        for (const name of ["previous", "current", "next"]) {
+          const item = model[name];
+          view[name] = { ...item, pressable: item.index != null && clickable(item.index) };
+        }
+        return { ...base, kind: "synced", slots: view };
+      }
+      if (viewKind === "plain") {
+        return {
+          ...base,
+          kind: "plain",
+          rows: lines.map((line, index) => ({
+            text: line.text || "♪",
+            translation: translation[index] || "",
+            break: !line.text,
+          })),
+        };
+      }
+      return { ...base, kind: "status", status: statusText };
     }
 
     return {
@@ -256,23 +319,52 @@
       open,
       close,
 
-      setNote: note.set,
-      setTrack({ title: t, artists }) {
-        const artistText = (artists || []).join(", ");
-        title.textContent = t || "";
+      setNote(next) {
+        clearTimeout(noteTimer);
+        noteState = next || null;
+        note.set(next);
+        if (noteState?.brief) {
+          noteTimer = setTimeout(() => {
+            noteState = null;
+            emit();
+          }, 6000);
+        }
+        emit();
+      },
+      pressNote() {
+        if (noteState?.button && typeof noteState.onClick === "function") noteState.onClick();
+      },
+      setTrack({ title: t, artists } = {}) {
+        trackData = { title: t || "", artists: [...(artists || [])] };
+        const artistText = trackData.artists.join(", ");
+        title.textContent = trackData.title;
         artist.textContent = artistText;
         sep.hidden = artist.hidden = !artistText;
-        track.hidden = !t && !artistText;
-        track.title = [t, artistText].filter(Boolean).join(" · ");
+        track.hidden = !trackData.title && !artistText;
+        track.title = [trackData.title, artistText].filter(Boolean).join(" · ");
+        emit();
       },
       setOptions({ opacity, fontScale, showNeighbors: neighbors } = {}) {
-        if (opacity != null) root.style.setProperty("--sgl-pip-opacity", String(opacity));
-        if (fontScale != null) root.style.setProperty("--sgl-pip-scale", String(fontScale));
+        if (opacity != null) {
+          settingsState.opacity = opacity;
+          root.style.setProperty("--sgl-pip-opacity", String(opacity));
+        }
+        if (fontScale != null) {
+          settingsState.fontScale = fontScale;
+          root.style.setProperty("--sgl-pip-scale", String(fontScale));
+        }
         if (neighbors != null) showNeighbors = !!neighbors;
         root.classList.toggle("is-no-neighbors", !showNeighbors);
         if ((mode === "ours" || mode === "mirror") && synced) renderSlots();
+        emit();
       },
 
+      snapshot,
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      pressSlot,
       render,
       showSpotifyLines,
       setStatus,
@@ -282,16 +374,19 @@
         if (next === active) return;
         active = next;
         renderSlots();
+        emit();
       },
       setExtras({ trans } = {}) {
         translation = trans || [];
         if (mode === "ours") updateTranslation();
+        emit();
       },
       setMirrorExtras(extras) {
         const next = extras?.trans || [];
         if (next.length === mirrorTranslation.length && next.every((v, i) => v === mirrorTranslation[i])) return;
         mirrorTranslation = next;
         updateTranslation();
+        emit();
       },
       setProgress({ position, duration } = {}) {
         const fraction = SGL.pipState.progressFraction(position, duration);
@@ -301,6 +396,8 @@
         const text = `${SGL.pipState.formatClock(position)}${total}`;
         if (time.textContent !== text) time.textContent = text;
         bar.setAttribute("aria-valuetext", text);
+        progressData = { position: Number(position) || 0, duration: Number(duration) || 0, fraction, time: text };
+        emit();
       },
     };
 

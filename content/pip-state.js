@@ -41,5 +41,29 @@
     return Math.min(1, Math.max(0, p / d));
   }
 
-  SGL.pipState = { clampIndex, windowItems, formatClock, progressFraction };
+  // The three visible lyric slots. The page window and the native window use this
+  // exact model, so an empty current line before the first timed line and the
+  // previous/next visibility cannot disagree.
+  function slotModel({ data, translation, active, synced, showNeighbors = true } = {}) {
+    const items = windowItems(data, active);
+    const out = {};
+    for (const name of ["previous", "current", "next"]) {
+      const entry = items[name];
+      let show = !!entry;
+      if (name === "current" && !entry && synced) show = true;
+      if (name !== "current" && !showNeighbors) show = false;
+      const original = entry ? entry.line.text || "♪" : "♪";
+      const trans = entry ? translation?.[entry.index] || "" : "";
+      out[name] = {
+        show,
+        text: original,
+        translation: trans === original ? "" : trans,
+        index: entry ? entry.index : null,
+        empty: !entry,
+      };
+    }
+    return out;
+  }
+
+  SGL.pipState = { clampIndex, windowItems, formatClock, progressFraction, slotModel };
 })();

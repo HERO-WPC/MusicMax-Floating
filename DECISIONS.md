@@ -2,6 +2,65 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## The floating window has an optional native companion; Document PiP is the fallback
+The floating window is now a separate Tauri 2 process launched by Native Messaging when
+`nativeMessaging` is available and the host manifest is installed. Without the host, the
+extension keeps using Document Picture-in-Picture. The extension still owns lookup, timing,
+translation, settings and Spotify interaction; the native window only renders a state model
+and sends back `press`, `note`, `settings`, close and tick actions.
+Why: Document PiP is drawn by the browser. The Edge 158/Hyprland checks showed an opaque
+content area, an Edge address/title bar and an unreliable 420×280 initial size, none of which
+CSS can control. The native window uses Tauri's transparent, undecorated, always-on-top
+window options and a GTK dialog type hint; on Linux it forces X11/XWayland when `DISPLAY`
+exists so placement and translucency work under Hyprland. It does not steal focus on open.
+Rejected: pretending a browser-only window can be transparent, Hyprland-only window rules
+as the main architecture, and Electron (a viable fallback but larger than needed).
+Affects: `native/`, `content/native-window.js`, `background/native.js`, `manifest.json`,
+`scripts/install-native.mjs`, and `native/README.md`. Hyprland still keeps floating windows
+above tiled windows, not above a focused fullscreen window or another floating window;
+desktop blur depends on the compositor. The native host must be installed separately and the
+extension reloaded once for the new permission and content script.
+
+## Browser and native floating windows share one view model
+`content/pip-state.js` exposes `slotModel`, `content/pip.js` exposes `snapshot()` and
+`pressSlot`/`pressNote`, and `content/native-window.js` forwards snapshots to the native
+host. The native UI renders `kind` (`synced`/`plain`/`status`), `slots`, `rows`, `track`,
+`progress`, `note` and `settings`; it does not query Spotify or run a second lyric clock.
+Why: the previous PiP bug came from two surfaces choosing different lyric rows. Keeping one
+view model and one action path makes the browser fallback and native window agree, and lets
+the existing PiP click handlers serve both.
+Rejected: a native-only state machine, a second LRC parser or a second timer; sending raw
+`result.lines` to one surface and display rows to another.
+Affects: `content/pip-state.js`, `content/pip.js`, `content/native-window.js`,
+`content/main.js`, `native/ui/main.js`, `tests/pip-state.test.js`, `tests/native-window.test.js`.
+
+## The native card uses a fresh floatingOpacity setting
+`floatingOpacity` (default 78, range 35–100) replaces `pipOpacity`. Existing saved
+`pipOpacity` values are ignored by the known-key filter. The native card uses the new value;
+100 still means fully opaque.
+Why: the old control was tuned against an opaque browser window, where 100 was common and did
+not correspond to a real translucent window. Reusing it would make the new native card solid
+for exactly the users who had been adjusting transparency. The browser fallback now uses the
+same fresh default.
+Rejected: resetting the old key in place with a migration marker, silently clamping high
+values, and keeping two different opacity controls.
+Affects: `content/settings.js`, `content/main.js`, `tests/settings.test.js`, README and
+`native/README.md`.
+
+## Native desktop behavior is tested on Hyprland/XWayland, not promised for every compositor
+The Tauri window is created `decorations: false`, `transparent: true`, `focus: false`,
+`skipTaskbar: true`, with `alwaysOnTop` set from the config/setup and a GTK dialog type hint
+plus `focus_on_map(false)` on Linux. The target was 420×280; resizing remains possible.
+Why: under Wayland the compositor decides placement and stacking for xdg-shell clients.
+Running through XWayland (as Edge itself does on the test machine) gives real ARGB
+transparency, a 420×280 dialog and focus not being stolen while `focus_on_map(false)` still
+allows clicks to focus it later.
+Rejected: claiming click-through, fixed Wayland placement or always-above-fullscreen from
+this code; adding a compositor rule as a hidden requirement.
+Affects: `native/src/main.rs`, `native/tauri.conf.json`; platform caveats are in
+`native/README.md`, README and `docs/browser-check.md`.
+
+
 ## The 0.1 interface is Simplified Chinese
 All extension surfaces (popup, welcome page, Spotify view/card, manual search, settings, errors, PiP) use Simplified Chinese. Provider ids (`LRCLIB`, `Genius`, `NetEase`) stay stable internally and are mapped to Chinese labels only for display; NetEase shows as “网易云音乐”. The translation target remains selectable and is not forced to Chinese.
 Why: the 0.1 product is being used in a Chinese-speaking environment, and the upstream UI was entirely English.
@@ -26,11 +85,22 @@ Why: existing users upgrade with old keys such as `karaoke`, `ambient` or `alway
 Rejected: deleting unknown keys while reading every page; a missing default crashing on an old upgrade.
 Affects: `content/settings.js`, `tests/settings.test.js`.
 
-## Document PiP stays browser-managed; no native-window promises
-The fork does not add Hyprland rules, a title-based window matcher, click-through emulation or a Tauri/native backend. Documentation states the observed browser limits.
-Why: in the Edge 158 Wayland check the PiP appeared as a generic `Microsoft-edge` floating client, its native title inherited the opener, an Edge address/title bar stayed above the page, and raw tests showed the PiP content area painted opaque even with transparent CSS backgrounds. The requested 420×280 size is also only a request; `preferInitialWindowPlacement` plus a delayed `resizeTo` is best-effort. Those are browser/compositor properties, not something a content script can reliably control.
-Rejected: fragile title/class rules, claiming OS-level always-on-top/placement, or promising desktop transparency from Document PiP. If true transparency and no browser frame become required, a Tauri/native companion is the separate design to evaluate.
-Affects: `docs/browser-check.md`; the PiP header shows a compact button when the browser hands it an oversized window; future 0.2 decisions about a native window would need a separate design.
+## Document PiP is the fallback; its limits stay browser-managed
+The fork now has a native companion (see the first decision above). Document PiP remains the
+fallback when the host is missing or cannot start. This section records why it cannot be the
+only window and what users still get in that mode.
+Why: in the Edge 158 Wayland check the PiP appeared as a generic `Microsoft-edge` floating client,
+its native title inherited the opener, an Edge address/title bar stayed above the page, and raw
+tests showed the PiP content area painted opaque even with transparent CSS backgrounds. The
+requested 420×280 size is also only a request; `preferInitialWindowPlacement` plus a delayed
+`resizeTo` is best-effort. Those are browser/compositor properties, not something a content
+script can reliably control.
+Rejected: fragile title/class rules, claiming OS-level always-on-top/placement, or promising
+desktop transparency from Document PiP. True transparency and no browser frame are now the
+native companion's job.
+Affects: `docs/browser-check.md`; the fallback PiP header still shows a compact button when the
+browser hands it an oversized window. The native host installation and fallback behavior are
+covered by the native decision above.
 
 ## The page view and floating window share display rows
 `content/lyrics-state.js` adds the intro-break row once; the page view, sidebar card and PiP all use that array for line data. The PiP receives the same rows and the same translation array.

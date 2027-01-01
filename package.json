@@ -8,6 +8,8 @@
     "e2e:login": "node tests/e2e/spotify.mjs login",
     "e2e:play": "node tests/e2e/spotify.mjs play",
     "icons": "node scripts/make-icons.mjs",
+    "native:build": "cargo build --release --manifest-path native/Cargo.toml",
+    "native:install": "node scripts/install-native.mjs",
     "package": "npm test && node scripts/package.mjs"
   },
   "version": "0.1.0"

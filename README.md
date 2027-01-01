@@ -4,7 +4,7 @@
 
 <h1>MusicMax Floating</h1>
 
-<p><b>为 Spotify Web 补全缺失歌词，并提供紧凑的悬浮歌词窗口。</b><br>
+<p><b>为 Spotify Web 补全缺失歌词，并提供真正透明、无边框、始终置顶的悬浮歌词窗口。</b><br>
 基于 <a href="https://github.com/Allouche-Adam/MusicMax">Allouche-Adam/MusicMax</a> 的非商业精简分支。<br>
 版本 0.1.0 · 上游 MusicMax 3.7.0（commit <code>b254faa</code>）· 简体中文界面</p>
 
@@ -16,14 +16,15 @@
 
 ## 它能做什么
 
-MusicMax Floating 保留 MusicMax 查找、同步和翻译缺失歌词的能力，并把原来的弹出窗口改成小型深色 Document Picture-in-Picture 悬浮窗。
+MusicMax Floating 保留 MusicMax 查找、同步和翻译缺失歌词的能力，并用可选的 Tauri 原生悬浮窗替代原来由浏览器绘制的 Document Picture-in-Picture 窗口。没有安装原生伴侣时，仍回退到 Document PiP。
 
 - 识别 Spotify Web 当前歌曲。
 - 自动搜索 LRCLIB；开启 Genius 和网易云音乐的可选站点授权后，用它们继续兜底。
 - 保留“歌词不对？”手动搜索、手动选择和歌词缓存。
 - 根据 Spotify 的播放位置文本同步当前歌词行，支持暂停、恢复和拖动进度。
 - 使用 Edge/Chrome 内置翻译，在每行歌词下显示译文；目标语言可选。
-- 紧凑悬浮窗显示上一句、当前句、下一句、当前句译文、歌词来源以及已播放/总时长。
+- 原生悬浮窗：透明、无地址栏、带置顶标志、初始 420×280，可拖动；显示上一句、当前句、下一句、当前句译文、来源和进度。
+- 未安装原生伴侣时，自动回退到 Document Picture-in-Picture 悬浮窗。
 - 对 Spotify 没有歌词的歌曲保留页面内歌词视图（放进 Spotify 的 Now Playing 视图，失败时覆盖在主区域）和侧栏歌词卡片。
 - 保留工具栏弹窗、已保存歌词统计和调试日志。
 - 界面为简体中文；歌词来源名称中的 NetEase 显示为“网易云音乐”。
@@ -32,8 +33,9 @@ MusicMax Floating 保留 MusicMax 查找、同步和翻译缺失歌词的能力�
 
 ## 环境要求
 
-- **Chromium 浏览器：** 当前稳定版 Microsoft Edge 或 Chrome。悬浮窗和翻译依赖 Document Picture-in-Picture 与内置 Translator API。
-- **Firefox：** 仍然按上游结构生成 Firefox 兼容包，但翻译和悬浮窗只在 Chromium 浏览器可用；页面内歌词、来源查询、缓存和同步逻辑保持一致。
+- **Chromium 浏览器：** 当前稳定版 Microsoft Edge 或 Chrome。页面内歌词和翻译需要 Chromium；浏览器回退悬浮窗需要 Document Picture-in-Picture 与内置 Translator API。
+- **原生悬浮窗（可选）：** Linux 上需要额外构建/安装原生伴侣；当前在 Edge + Hyprland/XWayland 上验证，Chrome 共用同一 Chromium host 路径但未单独实测。需要 Rust/Cargo 和 Tauri 2 的 Linux 依赖（如 `webkit2gtk-4.1`、`gtk3`）。
+- **Firefox：** 仍然按上游结构生成 Firefox 兼容包，但翻译和悬浮窗（Document PiP 与当前的原生 host）只在 Chromium 浏览器验证；页面内歌词、来源查询、缓存和同步逻辑保持一致。
 - **Spotify：** 只支持 [open.spotify.com](https://open.spotify.com) 网页播放器，不支持 Spotify 桌面客户端。
 
 ## 从源码安装
@@ -52,7 +54,26 @@ npm run package
 2. 点击 **加载已解压的扩展程序**，选择这个仓库目录。
 3. 刷新 [open.spotify.com](https://open.spotify.com)。
 
-`npm run package` 会生成：
+### 启用原生悬浮窗（可选）
+
+只安装扩展时，按 `P` 打开的是浏览器 Document PiP。要使用透明无边框的原生窗口，需要额外构建并安装伴侣：
+
+```sh
+npm run native:build
+npm run native:install
+```
+
+安装脚本会把原生程序装到 `~/.local/lib/musicmax-floating/`，并给 Edge、Chrome、Chromium 写入 Native Messaging host 清单。然后必须在 `edge://extensions` 点击一次 **重新加载**，并刷新 Spotify 标签页——旧的内容脚本没有新的桥接代码和 `nativeMessaging` 权限。
+
+默认 host 清单按当前仓库路径计算 unpacked 扩展 ID。商店或换目录解压的扩展需要显式传入 ID：
+
+```sh
+npm run native:install -- --extension-id <扩展 ID>
+```
+
+更详细的原生构建、权限和限制见 [native/README.md](native/README.md)。
+
+`npm run package` 只生成扩展包，不含原生伴侣。它会生成：
 
 - `dist/musicmax-floating-0.1.0.zip`：Chromium
 - `dist/musicmax-floating-0.1.0-firefox.zip`：Firefox
@@ -61,7 +82,7 @@ npm run package
 
 1. 在 Spotify Web 播放歌曲。
 2. Spotify 没有歌词时，播放栏里的麦克风按钮会亮起。点击它，或按 <kbd>L</kbd>，打开 MusicMax 歌词视图。
-3. 按 <kbd>P</kbd>，或点击 Spotify 麦克风旁的按钮，打开/关闭悬浮窗。悬浮窗内按 <kbd>Esc</kbd> 或 <kbd>P</kbd> 也可关闭。
+3. 按 <kbd>P</kbd>，或点击 Spotify 麦克风旁的按钮，打开/关闭悬浮窗。安装了原生伴侣时优先打开原生窗口；没有安装时回退到 Document PiP。原生窗口内按 <kbd>Esc</kbd> 或 <kbd>P</kbd> 也可关闭。
 4. 从歌词视图的齿轮、浏览器工具栏的 MusicMax 图标，或悬浮窗的齿轮打开设置。悬浮窗的齿轮会打开工具栏弹窗。
 
 | 快捷键 | 作用 |
@@ -75,20 +96,25 @@ npm run package
 
 ### 悬浮窗
 
-- Document Picture-in-Picture 由浏览器创建。始终置顶、拖动和缩放由浏览器管理；MusicMax 没有叠加第二套原生窗口系统，也没有引入 Tauri、Rust 或 Native Messaging。
-- 悬浮窗只接收 `content/main.js` 已经算好的歌词行、当前行索引、译文、来源和播放进度，不会重复查询 Spotify、解析 LRC 或另设计时器。
-- 页面视图和悬浮窗共用 `content/lyrics-state.js` 的显示行，所以有长前奏时当前行和译文不会错开一行。
+- **原生窗口（优先）：** 按 <kbd>P</kbd> 时，如果原生伴侣已安装，则启动一个独立的 Tauri 窗口。它没有 Edge 地址栏和标题栏，窗口背景真正透出桌面，圆角卡片为半透明深色，始终置顶、可拖动，初始大小为 420×280。
+- **浏览器回退：** 原生 host 缺失或启动失败时，自动使用 Document Picture-in-Picture。扩展包本身不包含原生二进制；必须在浏览器扩展页重新加载一次新版本才会带 `nativeMessaging` 权限。
+
+<p align="center"><img src="docs/native-window.png" alt="MusicMax 原生悬浮窗" width="420"></p>
+- 页面视图和悬浮窗共用 `content/lyrics-state.js` 的显示行，原生窗口和浏览器 PiP 又共用 `content/pip.js` 的 `slotModel`/`snapshot`，所以长前奏时当前行和译文不会错开一行。
 - 同步歌词显示上一句/当前句/下一句；无时间轴的歌词显示纯文本列表，不伪造高亮。
-- 来源有时间轴时，点击歌词行会跳转；镜像 Spotify 原生歌词时，点击会交给 Spotify 跳转。
-- 面板不透明度、字号和是否显示前后句都保存在设置中。
+- 来源有时间轴时，点击歌词行会跳转；镜像 Spotify 原生歌词时，点击会交给 Spotify 跳转。原生窗口把点击、设置和关闭动作发回扩展，复用浏览器 PiP 的同一套处理。
+- 面板不透明度、字号和是否显示前后句保存在设置中。原生窗口使用的是新的 `floatingOpacity` 键（默认 78）；旧版 `pipOpacity` 是针对不透明浏览器窗口调的值，不再沿用。
+- 旧版扩展没有 `nativeMessaging` 权限。安装原生 host 后，必须在浏览器扩展页点击“重新加载”，并刷新 Spotify 标签页。
 
-**浏览器限制：** 这不是原生 Wayland 窗口。本分支不承诺操作系统的真正鼠标穿透、固定的 Hyprland 位置、可控窗口 class 或任意窗口规则。Edge 158 + Hyprland 0.57.2 的实测还发现：
+**原生窗口的限制：** 当前在 Linux + Edge/Chrome + Hyprland/X11 上验证。Hyprland 会把浮动窗口放在平铺窗口之上，但聚焦的全屏窗口或另一个浮动窗口仍可能盖住它；这是合成器的策略。没有鼠标穿透。桌面模糊取决于合成器设置。翻译首次下载语言包仍需要浏览器用户激活，在原生窗口里的点击不算浏览器激活；在 Spotify 页面或弹窗里的点击可以完成下载。
 
-- Document PiP 的窗口外框、地址栏/标题栏由 Edge 绘制，网页 CSS 无法隐藏。
-- 即使把页面根节点和 body 设为透明，Edge/Wayland 的 PiP 内容区仍由浏览器画成不透明底色；真正的桌面透明需要 Tauri/原生伴侣窗口。
-- 初始 420×280 尺寸在 Wayland 下可能被浏览器忽略。本分支会尝试把窗口缩回 420×280；如果浏览器拒绝，则把歌词卡片居中成紧凑布局，并在大窗口中显示“缩到 420×280”按钮，大窗口使用深色底。
+**浏览器回退的已知限制：** Document PiP 仍由浏览器绘制，以下限制不会消失：
 
-因此 0.1 的“面板不透明度”只影响歌词卡片本身，不会让桌面透出来。这个限制来自浏览器，不是 CSS 可以绕过的。详细记录见 [docs/browser-check.md](docs/browser-check.md)。
+- PiP 的窗口外框、地址栏/标题栏由 Edge 绘制，网页 CSS 无法隐藏。
+- 即使把页面根节点和 body 设为透明，Edge/Wayland 的 PiP 内容区仍由浏览器画成不透明底色；真正的桌面透明由原生窗口解决。
+- 初始 420×280 尺寸在 Wayland 下可能被浏览器忽略；回退实现会尝试缩回，并在无法缩小时显示“缩到 420×280”按钮。
+
+详细记录见 [docs/browser-check.md](docs/browser-check.md) 和 [native/README.md](native/README.md)。
 
 ## 歌词来源与隐私
 
@@ -96,20 +122,22 @@ npm run package
 
 **Genius** 和 **网易云音乐（NetEase）** 默认关闭，开启时需要授予可选站点权限。开启后，LRCLIB 没有结果时会继续查询它们，也会加入手动搜索，并可能提供带时间轴的歌词。
 
-扩展只向歌词服务发送**歌名、歌手和时长**，以及用于提取背景色的封面地址。没有账号、追踪或分析。翻译通过 Edge/Chrome 内置翻译在本机完成。设置、已保存歌词和调试日志保存在扩展存储中。完整说明见 [store/privacy-policy.md](store/privacy-policy.md)。
+扩展只向歌词服务发送**歌名、歌手和时长**，以及用于提取背景色的封面地址。没有账号、追踪或分析。翻译通过 Edge/Chrome 内置翻译在本机完成。可选的原生伴侣只通过本机 Native Messaging 接收扩展算好的歌词状态，不访问网络。设置、已保存歌词和调试日志保存在扩展存储中。完整说明见 [store/privacy-policy.md](store/privacy-policy.md)。
 
 ## 测试
 
 ```sh
-npm test             # Node 单元与回归测试（Node 22+），当前 113 项
+npm test             # Node 单元与回归测试（Node 22+），当前 122 项
 npm run test:live    # 真实查询 LRCLIB、Genius、NetEase
 npm run e2e:login    # 首次登录 Spotify 测试 profile（Brave；可用 MUSICMAX_BROWSER 指向其他浏览器）
 npm run e2e:play -- <track>
 npm run icons        # 重绘 icons/*.png
-npm run package      # 先跑测试，再生成 Chromium 和 Firefox 包
+npm run native:build # 构建 Tauri 原生伴侣（需要 Rust/Cargo）
+npm run native:install # 安装原生 host 并注册到本机浏览器
+npm run package      # 先跑测试，再生成 Chromium 和 Firefox 扩展包
 ```
 
-Node 测试覆盖来源查询、匹配、LRC、缓存、翻译辅助、设置、打包、浮窗纯函数和若干架构约束。Spotify DOM、真实播放与 Document PiP 仍需要浏览器检查；0.1 的记录在 [docs/browser-check.md](docs/browser-check.md)。真实 Spotify 账号下的完整回归可使用 `npm run e2e:login` / `npm run e2e:play`。
+Node 测试覆盖来源查询、匹配、LRC、缓存、翻译辅助、设置、打包、浮窗纯函数、原生桥和若干架构约束。Spotify DOM、真实播放、Document PiP 与原生窗口仍需要浏览器检查；记录在 [docs/browser-check.md](docs/browser-check.md)。真实 Spotify 账号下的完整回归可使用 `npm run e2e:login` / `npm run e2e:play`。
 
 ## 项目结构
 
@@ -117,6 +145,7 @@ Node 测试覆盖来源查询、匹配、LRC、缓存、翻译辅助、设置、
 | --- | --- |
 | `manifest.json` | 扩展清单（MV3） |
 | `background/index.js` | Service Worker：消息处理与模块装配 |
+| `background/native.js` | Native Messaging 原生窗口端口、握手与动作转发 |
 | `background/lookup.js` | 歌词来源查询、结果选择与调试 trace |
 | `background/sources/*.js` | LRCLIB、可选 Genius、可选网易云音乐 |
 | `background/match.js` | 标题清理、匹配与排序 |
@@ -131,16 +160,18 @@ Node 测试覆盖来源查询、匹配、LRC、缓存、翻译辅助、设置、
 | `content/lyrics-state.js` | 页面视图与浮窗共用的显示行（含前奏占位行） |
 | `content/lyrics.js` | 页面歌词视图和侧栏卡片的歌词行 |
 | `content/view.js`、`card.js`、`picker.js` | 页面歌词视图、侧栏卡片、手动找词 |
-| `content/pip.js` | 悬浮窗创建、渲染与生命周期 |
-| `content/pip-state.js` | 浮窗纯函数（窗口切片、时钟、进度） |
+| `content/pip.js` | 浏览器悬浮窗创建、渲染、快照与生命周期 |
+| `content/native-window.js` | 内容脚本到原生窗口的桥接与回退 |
+| `content/pip-state.js` | 浮窗纯函数（窗口切片、时钟、进度、原生共用 slot 模型） |
 | `content/spotify-lyrics.js` | Spotify 原生歌词上的翻译与当前行镜像 |
 | `content/settings.js`、`content.css`、`settings.css` | 设置与样式 |
 | `content/core.js` | 共享工具、日志和页面提示 |
 | `popup/` | 工具栏弹窗 |
 | `welcome/` | 安装后的欢迎页和“使用说明” |
+| `native/` | 可选的 Tauri 2 原生悬浮窗（Rust、Native Messaging host、UI） |
 | `docs/` | 审计、上游基线、浏览器检查记录 |
 | `tests/` | Node 测试 |
-| `scripts/` | 图标生成与打包 |
+| `scripts/` | 图标生成、扩展打包、原生 host 安装 |
 | `store/` | 隐私政策（不打进扩展包） |
 
 ## Spotify 页面变化时
@@ -152,3 +183,5 @@ Spotify DOM 相关逻辑集中在 `content/spotify.js`。它依赖的 `data-test
 MusicMax Floating 基于 [Allouche-Adam/MusicMax](https://github.com/Allouche-Adam/MusicMax) 3.7.0（commit `b254faa`）。上游许可证是 **PolyForm Noncommercial 1.0.0**：允许带署名的非商业使用、修改和分享；商业用途需要向上游作者单独取得许可，详见 [LICENSE](LICENSE) 和 [CONTRIBUTING.md](CONTRIBUTING.md)。必须保留上游版权与许可证声明。
 
 Spotify 是 Spotify AB 的商标。MusicMax Floating 与 Spotify 没有隶属或背书关系。
+
+原生伴侣使用 Tauri 2 及其依赖，遵循它们各自的许可证（Tauri 为 MIT/Apache-2.0）；MusicMax Floating 自身代码仍为 PolyForm Noncommercial 1.0.0。

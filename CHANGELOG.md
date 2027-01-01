@@ -21,8 +21,17 @@ MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的�
   内容改为居中紧凑卡片，并在窗口过大时显示“缩到 420×280”按钮。默认面板不透明度
   降为 78%，可调范围 35–100%。
 - 明确记录浏览器限制：Edge/Wayland 的 Document PiP 外框、地址栏和窗口底色由浏览器
-  绘制，CSS 无法让桌面真正透出或隐藏地址栏；要真正的透明无边框窗口需要 Tauri/原生伴侣。
-- Node 测试 113 项通过；Edge 158 加载和浮动窗口检查记录在 `docs/browser-check.md`。
+  绘制，CSS 无法让桌面真正透出或隐藏地址栏；这些限制仍适用于浏览器回退窗口。
+- 新增可选的原生悬浮窗伴侣：Tauri 2 + Native Messaging，真正透明、无边框、置顶、固定
+  420×280，不抢焦点；支持从自己窗口拖动、关闭、打开设置，以及点击歌词跳转。扩展在
+  host 缺失或启动失败时回退到 Document PiP。原生 host 需单独构建安装，扩展 zip 不包含
+  原生二进制。
+- 原生窗口与浏览器回退共用 `slotModel` 和 `pip.snapshot()`，继续使用
+  `lyrics-state.js` 的显示行，避免两套当前行/译文逻辑。
+- 面板不透明度改用新键 `floatingOpacity`（默认 78，旧 `pipOpacity` 不沿用），因为旧值
+  是针对不透明浏览器窗口调的；新增原生桥、Tauri host 和安装脚本。
+- Node 测试 122 项通过；Edge 158 + Hyprland 的浏览器与原生窗口检查记录在
+  `docs/browser-check.md`。
 
 ## Upstream MusicMax history
 

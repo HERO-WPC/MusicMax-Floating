@@ -1,15 +1,27 @@
 # MusicMax Floating
 
-Browser extension (Chrome MV3, Firefox package) that adds lyrics to the Spotify web player and
-shows them in a compact Document Picture-in-Picture window. Plain JavaScript, no build step.
+Browser extension (Chrome MV3, Firefox package) that adds lyrics to the Spotify web player.
+The floating window is an optional Tauri 2 native companion (transparent, frameless,
+always-on-top) with Document Picture-in-Picture as the fallback. The extension itself is
+plain JavaScript with no build step; the optional native companion has its own Rust/Cargo build.
 
 - **Before changing behavior:** read `DECISIONS.md`. Most bugs here came from a new rule colliding with an old one.
 - **After a change:** update `CHANGELOG.md`, and `DECISIONS.md` if a decision was made.
 - `npm test` runs the tests. `npm run package` tests, then builds
   `dist/musicmax-floating-<version>.zip` and `-firefox.zip`.
+- `npm run native:build` and `npm run native:install` build/install the optional native host;
+  see `native/README.md`. The extension package does not contain the native binary.
 - Tests don't cover the on-page code in `content/`: test that live in the browser.
 - The floating window only renders state from `content/main.js`; keep its pure helpers in
-  `content/pip-state.js` so they can be tested without a browser.
+  `content/pip-state.js` and its browser/native view snapshot in `content/pip.js`. The native
+  UI must never query lyrics, read Spotify or run its own lyric clock.
+- `content/native-window.js` and `background/native.js` are the Native Messaging bridge.
+  The host name is `com.musicmax.floating`; `scripts/install-native.mjs` writes the host
+  manifest and installs the binary. If the host is missing, Document PiP is the fallback.
+- The browser PiP and native window share `slotModel` and `pip.snapshot()`; do not give one
+  surface its own intro-row or slot logic.
+- Native source is `native/` (Rust/Tauri); GTK dialog/type-hint and X11 selection are in
+  `native/src/main.rs`. On Linux, X11/XWayland is used when `DISPLAY` is set.
 - The page view, card and floating window share the display rows from
   `content/lyrics-state.js`; do not render raw `result.lines` in one surface and add the
   intro-break row in another.

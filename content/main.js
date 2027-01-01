@@ -77,6 +77,32 @@
       updateExtras();
     },
   });
+  // Optional native window. It gets the same snapshot the browser pop-out would render; the
+  // bridge only sends it while the native window is open. If it is missing, P falls back to
+  // Document PiP.
+  let nativeTicks = 0;
+  const native = SGL.createNativeWindow({
+    onAction: guard("native", (action) => {
+      if (action.type === "tick") {
+        if (!on() || !document.hidden) return;
+        if (++nativeTicks % 5 === 0) tick();
+        syncNow();
+      } else if (action.type === "press" && action.slot) {
+        pip.pressSlot(action.slot);
+      } else if (action.type === "note") {
+        pip.pressNote();
+      } else if (action.type === "settings") {
+        SGL.send({ type: "openPopup" });
+      }
+    }),
+    onClosed: () => {
+      updateExtras();
+      placeBarButton();
+    },
+  });
+  pip.subscribe(() => native.update(pip.snapshot()));
+  const floatingOpen = () => pip.isOpen() || native.isOpen();
+
   // Pop-out button in the player bar, next to Spotify's mic: there whether or not the
   // song's lyrics are ours. Spotify re-renders the bar, so it's put back when it goes.
   const barBtn = SGL.iconButton("popout", "悬浮歌词（P）", () => togglePip());
@@ -85,22 +111,29 @@
     const mic = spotify.micButton();
     if (!pip.supported || !on() || !mic) return barBtn.remove();
     if (barBtn.nextElementSibling !== mic) mic.before(barBtn);
-    barBtn.classList.toggle("is-on", pip.isOpen());
+    barBtn.classList.toggle("is-on", floatingOpen());
   }
   let openingPip = false;
   async function togglePip() {
-    if (!on()) return;
-    if (!pip.supported) {
-      SGL.flash("悬浮歌词需要 Chromium 的 Document Picture-in-Picture。请更新 Edge 或 Chrome。");
-      return;
-    }
-    if (pip.isOpen()) {
-      pip.close();
-      return;
-    }
-    if (openingPip) return;
+    if (!on() || openingPip) return;
     openingPip = true;
     try {
+      if (pip.isOpen()) {
+        pip.close();
+        return;
+      }
+      if (native.isAvailable()) {
+        // The native window is not opened by Document PiP, so no `onOpen` render runs.
+        // Make sure it receives the current no-song/loading state too.
+        render();
+        const res = await native.toggle(pip.snapshot());
+        if (res?.ok) return;
+        log.warn("native", `native window unavailable: ${res?.reason || "unknown"}`);
+      }
+      if (!pip.supported) {
+        SGL.flash("无法打开悬浮歌词：原生窗口不可用，当前浏览器也不支持 Document Picture-in-Picture。");
+        return;
+      }
       await pip.open();
     } catch (err) {
       log.warn("pip", `pop-out refused: ${err.message}`);
@@ -136,7 +169,7 @@
   const hasLyrics = () => on() && !!current?.missing && found();
   // The floating window shows our lyrics when Spotify has none, or when ours beat Spotify's
   // (timed, or picked by hand). Otherwise it mirrors Spotify's own lines.
-  const pipOurs = () => pip.isOpen() && found() && (!!current?.missing || beatsSpotify());
+  const pipOurs = () => floatingOpen() && found() && (!!current?.missing || beatsSpotify());
   // The mic / tab also work when nothing was found, to offer a manual search.
   const canOpen = () => on() && !!current?.missing && (found() || current.result?.status === "notFound");
   const trackMsg = (t) => ({ title: t.title, artists: t.artists, duration: t.duration, cover: t.cover });
@@ -158,7 +191,7 @@
   function applySettings(next) {
     const prev = S;
     S = next;
-    const opacity = Number.isFinite(Number(S.pipOpacity)) ? Number(S.pipOpacity) / 100 : 0.78;
+    const opacity = Number.isFinite(Number(S.floatingOpacity)) ? Number(S.floatingOpacity) / 100 : 0.78;
     pip.setOptions({
       opacity: Math.min(1, Math.max(0, opacity)),
       fontScale: PIP_SCALES[S.pipFontSize] || 1,
@@ -368,7 +401,7 @@
   // Pop-out on a song where Spotify's lyrics are the better ones: show those. They only exist
   // while Spotify has them on the page, so otherwise it says how to get them.
   function mirrorSpotifyLyrics() {
-    if (!pip.isOpen() || !current?.result || current.loading || beatsSpotify()) return;
+    if (!floatingOpen() || !current?.result || current.loading || beatsSpotify()) return;
     const { texts, active } = spLyrics.isActive() ? spLyrics.snapshot() : { texts: [] };
     if (texts.length) {
       const key = texts.join("\n");
@@ -395,17 +428,17 @@
   function syncNow(force = false) {
     const jumped = clock.update(spotify.positionText());
     const pos = clock.position() + sync.LEAD;
-    if (pip.isOpen()) {
+    if (floatingOpen() && current) {
       pip.setProgress({ position: pos, duration: current?.duration || spotify.duration() || 0 });
     }
-    if (spLyrics.isActive()) spLyrics.sync({ jumped: jumped || force, follow: pip.isOpen() });
+    if (spLyrics.isActive()) spLyrics.sync({ jumped: jumped || force, follow: floatingOpen() });
     mirrorSpotifyLyrics();
     const r = current?.result;
     if (r?.status !== "found" || !r.synced) return;
     const data = view.list.data;
     const idx = sync.activeIndex(data, pos);
     for (const list of lists()) list.setActive(idx);
-    if (pip.isOpen()) pip.setActive(idx);
+    if (floatingOpen()) pip.setActive(idx);
   }
 
   // ---------- "Wrong lyrics?" / manual search ----------
@@ -526,7 +559,7 @@
     const mic = spotify.micButton();
     const spotifyHas = !!mic && !mic.disabled;
     // Look the song up when we'll show it, or when the floating window needs its lines.
-    if (!spotifyHas || pip.isOpen()) {
+    if (!spotifyHas || floatingOpen()) {
       current.duration ??= spotify.duration();
       const due = !current.result || (current.result.status === "error" && Date.now() >= (current.retryAt ?? Infinity));
       if (due && !current.loading) load(current);
@@ -648,6 +681,7 @@
     if (picker.isOpen() || view.settingsOpen()) return;
     if (view.isOpen()) return closeView();
     if (pip.isOpen()) pip.close();
+    if (native.isOpen()) native.close();
   });
 
   addEventListener("resize", () => {
@@ -660,6 +694,7 @@
   function shutDown() {
     closeView();
     pip.close();
+    native.close();
     barBtn.remove();
     card.remove();
     spLyrics.reset();

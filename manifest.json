@@ -11,7 +11,8 @@
     "128": "icons/icon128.png"
   },
   "permissions": [
-    "storage"
+    "storage",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "https://lrclib.net/*",
@@ -53,6 +54,7 @@
         "content/picker.js",
         "content/pip-state.js",
         "content/pip.js",
+        "content/native-window.js",
         "content/spotify-lyrics.js",
         "content/main.js"
       ],

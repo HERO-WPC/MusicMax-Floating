@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MusicMax 悬浮歌词</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="card" id="card">
+      <header class="head" id="head">
+        <div class="brand">MUSICMAX</div>
+        <div class="actions">
+          <button class="icon-btn" id="settings" type="button" title="打开 MusicMax 设置" aria-label="打开 MusicMax 设置">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 .5l.35 1.6c.45.13.88.31 1.28.54l1.38-.88 1.41 1.41-.88 1.38c.23.4.41.83.54 1.28L15.5 7v2l-1.6.35c-.13.45-.31.88-.54 1.28l.88 1.38-1.41 1.41-1.38-.88c-.4.23-.83.41-1.28.54L9 15.5H7l-.35-1.6a5.4 5.4 0 0 1-1.28-.54l-1.38.88-1.41-1.41.88-1.38a5.4 5.4 0 0 1-.54-1.28L.5 9V7l1.6-.35c.13-.45.31-.88.54-1.28l-.88-1.38 1.41-1.41 1.38.88c.4-.23.83-.41 1.28-.54L7 .5h2z" fill="currentColor" fill-rule="evenodd" />
+            </svg>
+          </button>
+          <button class="icon-btn" id="close" type="button" title="关闭悬浮歌词" aria-label="关闭悬浮歌词">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M2.47 2.47a.75.75 0 0 1 1.06 0L8 6.94l4.47-4.47a.75.75 0 1 1 1.06 1.06L9.06 8l4.47 4.47a.75.75 0 1 1-1.06 1.06L8 9.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L6.94 8 2.47 3.53a.75.75 0 0 1 0-1.06z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="track" id="track" hidden>
+        <span class="title" id="title"></span>
+        <span class="sep" id="sep"> · </span>
+        <span class="artist" id="artist"></span>
+      </div>
+
+      <div class="note" id="note" hidden>
+        <span id="note-text"></span>
+        <button class="note-btn" id="note-btn" type="button" hidden></button>
+      </div>
+
+      <main class="lyrics" id="lyrics">
+        <div class="window" id="window" hidden>
+          <button class="line is-previous" data-slot="previous" type="button"><span class="orig"></span><span class="trans" hidden></span></button>
+          <button class="line is-current" data-slot="current" type="button"><span class="orig"></span><span class="trans" hidden></span></button>
+          <button class="line is-next" data-slot="next" type="button"><span class="orig"></span><span class="trans" hidden></span></button>
+        </div>
+        <div class="plain" id="plain" hidden></div>
+        <div class="status" id="status" role="status">正在连接…</div>
+      </main>
+
+      <div class="progress" id="progress" role="progressbar" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <i id="progress-fill"></i>
+      </div>
+
+      <footer class="foot">
+        <span class="source" id="source" hidden></span>
+        <span class="time" id="time">00:00</span>
+      </footer>
+    </div>
+
+    <script src="main.js"></script>
+  </body>
+</html>

@@ -60,7 +60,7 @@
     {
       group: "悬浮窗",
       items: [
-        { key: "pipOpacity", label: "面板不透明度", type: "range", min: 35, max: 100, step: 5, default: 78 },
+        { key: "floatingOpacity", label: "面板不透明度", type: "range", min: 35, max: 100, step: 5, default: 78 },
         {
           key: "pipFontSize",
           label: "文字大小",

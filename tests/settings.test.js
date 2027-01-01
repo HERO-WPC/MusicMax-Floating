@@ -40,12 +40,19 @@ test("defaults fill in anything not saved; old feature keys are ignored", async 
   await settings.ready;
   const s = settings.get();
   assert.equal(s.translate, false);
-  assert.equal(s.pipOpacity, 78);
+  assert.equal(s.floatingOpacity, 78);
   assert.equal(s.pipShowNeighbors, true);
   assert.equal(s.translateTo, "fr");
   for (const old of ["ambient", "karaoke", "textSize", "glow", "secretStars", "alwaysOurs"]) {
     assert.equal(s[old], undefined, `${old} should be ignored`);
   }
+});
+
+test("the old browser-PiP opacity value is not reused by the new floating window", async () => {
+  const { settings } = setup({ pipOpacity: 100 });
+  await settings.ready;
+  assert.equal(settings.get().floatingOpacity, 78);
+  assert.equal(settings.get().pipOpacity, undefined);
 });
 
 test("two quick changes are both saved (no lost update)", async () => {
@@ -63,9 +70,9 @@ test("many rapid changes end in the last value", async () => {
   const { settings, store } = setup();
   await settings.ready;
   let last;
-  for (let i = 55; i <= 100; i += 5) last = settings.set("pipOpacity", i);
+  for (let i = 55; i <= 100; i += 5) last = settings.set("floatingOpacity", i);
   await last;
-  assert.equal(store.settings.pipOpacity, 100);
+  assert.equal(store.settings.floatingOpacity, 100);
 });
 
 test("listeners hear about changes", async () => {
@@ -112,9 +119,9 @@ test("settings schema is limited to the 0.1 target", async () => {
   await settings.ready;
   assert.deepEqual(
     Array.from(items(settings), (i) => i.key).sort(),
-    ["extraSources", "pipFontSize", "pipOpacity", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
+    ["extraSources", "floatingOpacity", "pipFontSize", "pipShowNeighbors", "shortcuts", "translate", "translateTo"]
   );
-  const opacity = item(settings, "pipOpacity");
+  const opacity = item(settings, "floatingOpacity");
   assert.deepEqual([opacity.min, opacity.max, opacity.step], [35, 100, 5]);
   assert.equal(opacity.default, 78);
   assert.deepEqual(Array.from(item(settings, "pipFontSize").options, ([value]) => value), ["s", "m", "l", "xl"]);
@@ -122,17 +129,17 @@ test("settings schema is limited to the 0.1 target", async () => {
 });
 
 test("reset restores every default, including the master switch", async () => {
-  const { settings, store } = setup({ translate: true, extraSources: true, pipOpacity: 60, enabled: false });
+  const { settings, store } = setup({ translate: true, extraSources: true, floatingOpacity: 60, enabled: false });
   await settings.ready;
   await settings.set("pipFontSize", "xl");
   await settings.reset();
   const s = settings.get();
   assert.equal(s.translate, false);
   assert.equal(s.extraSources, false);
-  assert.equal(s.pipOpacity, 78);
+  assert.equal(s.floatingOpacity, 78);
   assert.equal(s.pipFontSize, "m");
   assert.equal(s.enabled, true);
-  assert.equal(store.settings.pipOpacity, 78);
+  assert.equal(store.settings.floatingOpacity, 78);
 });
 
 test("settings UI is Simplified Chinese", async () => {

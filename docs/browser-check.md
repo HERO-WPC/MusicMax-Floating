@@ -9,17 +9,22 @@ Date: 2027-01-02
 | Browser | Microsoft Edge 158.0.4370.45 stable |
 | Node.js | 26.15.1 |
 | Extension | unpacked checkout, `manifest.json` v0.1.0 |
+| Native host | Tauri 2.13.1, Rust 1.101.0, release binary 11.0 MiB |
 
 ## Completed
 
 ### Node suite and packaging
 
-- `npm test`: **113 passed, 0 failed**.
-- `npm run package`: 40 files per archive; Chromium 81.1 KB, Firefox 81.3 KB.
+- `npm test`: **122 passed, 0 failed**.
+- `npm run package`: 42 files per archive; Chromium 85.2 KB, Firefox 85.3 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
 
 ### Edge 158, headless (CDP automation)
+
+The Document PiP checks below were made before the native companion existed. Since it was
+added, Document PiP is the fallback when the native host is absent; the checks still describe
+that fallback path. The native window checks follow this section.
 
 The unpacked extension was loaded with `--load-extension` in a fresh profile.
 
@@ -27,7 +32,7 @@ The unpacked extension was loaded with `--load-extension` in a fresh profile.
 - Toolbar popup loaded and showed `v0.1.0`; its title, settings labels and control text were
   Simplified Chinese.
 - Popup settings rows were exactly: `translate`, `translateTo`, `extraSources`,
-  `pipOpacity`, `pipFontSize`, `pipShowNeighbors`, `shortcuts`.
+  `floatingOpacity`, `pipFontSize`, `pipShowNeighbors`, `shortcuts`.
 - Removed rows (`alwaysOurs`, `karaoke`, `ambient`, etc.) were absent; the reset button was
   present; the popup's background `stats` message answered.
 - Welcome page loaded with the Chinese heading and no old Always-use switch or pop-up
@@ -52,6 +57,47 @@ The unpacked extension was loaded with `--load-extension` in a fresh profile.
 - The long-intro off-by-one fix is covered by `tests/lyrics-state.test.js`: the page view
   and PiP now use the same display rows, including the t=0 intro-break row. It was not
   exercised against a live Spotify recording in this profile.
+
+### Native companion (Tauri 2 + Native Messaging)
+
+The release binary was built with Tauri 2.13.1, installed to
+`~/.local/lib/musicmax-floating/musicmax-floating` (11.0 MiB), and the Native Messaging host
+manifest was written for Edge, Chrome and Chromium. The extension was loaded in a fresh
+headless Edge 158 profile with a per-profile host manifest.
+
+<p align="center"><img src="native-window.png" alt="MusicMax native window" width="420"></p>
+
+- A direct host harness (Node, length-prefixed JSON over stdin/stdout) saw `ready`, sent a
+  fake synced state, and rendered the window with **420 × 280** pixels, Hyprland class
+  `Musicmax-floating`, title `MusicMax 悬浮歌词`, and `floating: true`.
+- The card background was genuinely transparent: the screenshot above shows the desktop
+  through the rounded card; the window has no title bar, no address bar and no browser
+  controls. Desktop blur depends on the compositor; the CSS also applies its own
+  `backdrop-filter`.
+- Focus: while `kitty` with `nvtop` was active, launching the host left that window active
+  and the native window at `focusHistoryID: 1`. Clicking the window later focuses it (the GTK
+  dialog uses `focus_on_map(false)` only for the initial map). An unexpected focus change in
+  one automated run coincided with the harness window being clicked while the test was
+  running; the controlled focus test above did not steal focus.
+- Dragging: a synthetic XTest drag on the header moved the window from `[750, 421]` to
+  `[932, 356]`. The title bar controls remain clickable; an earlier run received a real
+  `settings` action from the gear button.
+- Extension integration: a fake Spotify player was injected into the page (title/artist,
+  position/duration and progress bar); the extension performed a real LRCLIB lookup for
+  首都/罗大佑. Pressing <kbd>P</kbd> opened the native window and it showed the same
+  previous/current/next rows as the page view, with matching translation rows and progress
+  (`00:31 / 05:31`). Pressing <kbd>P</kbd> again closed it; Document PiP was not opened.
+- With the native host manifest removed, pressing <kbd>P</kbd> fell back to Document PiP and
+  the browser pop-out opened instead. This path uses the same `slotModel`/`snapshot` code.
+- `content/native-window.js` and `background/native.js` have Node tests with a fake
+  runtime/port for the ready handshake, action forwarding and unexpected-close notification.
+  `tests/native-window.test.js` guards the Tauri window options, the GTK dialog hint and the
+  `focus_on_map(false)` call.
+
+Not exercised in this run: actual signed-in Spotify playback, Chrome, Windows/macOS, Firefox
+host installation, above-fullscreen stacking, and clicking a native lyric/note button all the
+way back into a real seek/translation. The click handler is the same `pip.pressSlot` used by
+the browser PiP; the background relay's action forwarding is unit-tested.
 
 ### Edge 158, headed on Hyprland 0.57.2
 
@@ -106,8 +152,10 @@ flow; it needs a Widevine-capable browser and a Spotify login.
 
 ## Interpretation
 
-The 0.1 requirements that are actually verified are: extension load, the focused settings
-and popup/welcome cleanup, the absence of removed features from the manifest, the floating
-window's state rendering, translation display, progress, line seeking, closing behavior and
-repeated open/close lifecycle. Native window permissions, always-on-top guarantees and the
-initial size on Wayland are explicitly browser-managed and are not promised by this fork.
+The verified requirements now include: extension load, the focused settings and popup/welcome
+cleanup, the absence of removed features from the manifest, browser fallback PiP rendering,
+the native window's real transparency, compact size, focus behavior, drag, state rendering,
+translation display and open/close lifecycle. Hyprland keeps the floating native window above
+tiled windows, not above a focused fullscreen window or another floating window; that stacking
+and compositor blur are still compositor policy. Firefox, Chrome and Windows/macOS native runs
+remain unverified.

@@ -5,6 +5,10 @@ Audit date: 2027-01-02. Upstream baseline: `b254faa` (MusicMax 3.7.0).
 The upstream README describes a different file layout from the real 3.7.0 checkout. This
 audit follows the code, not the README names. No file was removed based on its name alone.
 
+Post-audit update: the optional native floating window (Tauri 2 + Native Messaging) described
+in `DECISIONS.md` and `native/README.md` was added after this audit; the extension package
+still contains no native binary and never fetches lyrics from the native host.
+
 ## Kept capabilities
 
 | Capability | Entry points | Notes |
@@ -16,7 +20,7 @@ audit follows the code, not the README names. No file was removed based on its n
 | Translation | `content/lang.js`, `content/main.js`, `content/spotify-lyrics.js` | Keep detection, Chrome Translator API status/download and all user-facing failure notes. |
 | Manual "Wrong lyrics?" | `content/picker.js`, `content/main.js`, background `search`/`choose`/`reset` | Keep. |
 | In-page big view and sidebar card | `content/view.js`, `content/card.js`, `content/lyrics.js` | Keep, simplified: no ambient, karaoke, romanization, share or fullscreen. |
-| Floating lyrics | `content/pip.js` | Rewritten as a compact three-line window. |
+| Floating lyrics | `content/pip.js`, `background/native.js`, `content/native-window.js`, `native/` | Rewritten as a compact three-line browser window, plus the optional Tauri native window with Document PiP as fallback. |
 
 ## Removals and dependencies
 
@@ -34,22 +38,25 @@ audit follows the code, not the README names. No file was removed based on its n
 
 ## Settings after simplification
 
-Target keys: `translate`, `translateTo`, `extraSources`, `shortcuts`, `pipOpacity`,
-`pipFontSize`, `pipShowNeighbors`, plus the existing master `enabled` and troubleshooting
+Target keys: `translate`, `translateTo`, `extraSources`, `shortcuts`, `floatingOpacity`,
+`floatingOpacity`, `pipFontSize`, `pipShowNeighbors`, plus the existing master `enabled` and troubleshooting
 `verbose`. Unknown or obsolete saved keys are ignored at load time, so upgrading from an
 older install cannot fail startup. A reset action restores the defaults.
 
 ## Browser/build constraints checked
 
 - MV3 manifest; the Firefox package still receives an event-page background and gecko id.
-- No new permissions. Genius and NetEase remain optional host permissions.
-- No Tauri, Rust, Native Messaging, React or build-step migration.
-- Document Picture-in-Picture remains browser-managed; the implementation does not claim
-  native click-through, fixed Hyprland positioning or native Wayland window control.
-- Unit tests cover Node-only logic. The PiP DOM was checked live in Edge 158; Spotify
-  playback paths still need a signed-in Spotify profile.
+- `nativeMessaging` was added for the optional native companion; Genius and NetEase remain
+  optional host permissions. There is still no React or build-step migration of the extension.
+- The extension package has no build step and contains no native binary. The native host is a
+  separately built Tauri 2 app (`native/`) and is optional.
+- Document Picture-in-Picture remains the browser-managed fallback. The native window targets
+  transparency/frameless/always-on-top on Linux/X11; Hyprland stacking and compositor blur are
+  still compositor policy, and click-through is not claimed.
+- Unit tests cover Node-only logic. The browser PiP and the native host were checked live in
+  Edge 158; real signed-in Spotify playback paths still need a Spotify profile.
 
-The 0.1 check was carried out in Edge 158 on Arch/Hyprland; results and remaining
-Spotify-login checks are in [browser-check.md](browser-check.md). The Node suite passes with
-113 tests. The extension UI is Simplified Chinese; source ids stay in English internally and
-are mapped to display labels (NetEase → 网易云音乐).
+The check was carried out in Edge 158 on Arch/Hyprland; results and remaining Spotify-login
+checks are in [browser-check.md](browser-check.md). The Node suite passes with 122 tests. The
+extension UI is Simplified Chinese; source ids stay in English internally and are mapped to
+display labels (NetEase → 网易云音乐).

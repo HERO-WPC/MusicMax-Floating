@@ -72,3 +72,31 @@ test("manifest loads pip-state before pip and no removed modules", () => {
     assert.ok(!scripts.includes(removed), `${removed} should not be loaded`);
   }
 });
+
+test("pip state: the shared slot model keeps an empty current line and neighbours aligned", () => {
+  const { slotModel } = load();
+  const data = [
+    { t: 0, text: "" },
+    { t: 15, text: "one" },
+    { t: 20, text: "two" },
+  ];
+  const model = slotModel({
+    data,
+    translation: ["", "One", "Two"],
+    active: 0,
+    synced: true,
+    showNeighbors: true,
+  });
+  assert.deepEqual(plain(model), {
+    previous: { show: false, text: "♪", translation: "", index: null, empty: true },
+    current: { show: true, text: "♪", translation: "", index: 0, empty: false },
+    next: { show: true, text: "one", translation: "One", index: 1, empty: false },
+  });
+  assert.deepEqual(plain(slotModel({ data, translation: ["", "one", "two"], active: 1, synced: true, showNeighbors: false }).next), {
+    show: false,
+    text: "two",
+    translation: "",
+    index: 2,
+    empty: false,
+  });
+});

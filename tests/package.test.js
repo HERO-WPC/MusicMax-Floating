@@ -12,7 +12,7 @@ test("package: extension files only, nothing from development", () => {
     assert.ok(!files.includes(removed), `${removed} should not be packaged`);
   }
   const top = new Set(files.map((f) => f.split("/")[0]));
-  for (const f of ["tests", "store", "scripts", "node_modules", "dist", ".git", "package.json", "README.md"]) {
+  for (const f of ["tests", "store", "scripts", "native", "node_modules", "dist", ".git", "package.json", "README.md"]) {
     assert.ok(!top.has(f), `${f} should not be packaged`);
   }
 });
