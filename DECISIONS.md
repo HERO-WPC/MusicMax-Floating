@@ -2,6 +2,19 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## A native cold start gets enough time to become ready
+The Native Messaging bridge waits 20 s for the host's `ready` message instead of 5 s. The
+Tauri/WebKitGTK host's first launch can take several seconds (7.6 s measured, warm launches
+0.4–0.5 s); the old limit disconnected the host before its webview could call `ui_ready`.
+After a timeout the page explains that native startup failed and asks for another P press,
+which then opens the browser fallback with fresh user activation. It does not immediately
+attempt Document PiP after the wait.
+Why: the 5 s timeout turned a normal cold start into the browser-only experience, and a
+delayed `requestWindow` after the wait could not use the original click's user activation.
+Rejected: keeping the 5 s limit; treating a timeout as a missing host; automatically starting
+Document PiP after waiting for the native timeout.
+Affects: `background/native.js`, `content/main.js`, `tests/native-background.test.js`.
+
 ## The floating window has an optional native companion; Document PiP is the fallback
 The floating window is now a separate Tauri 2 process launched by Native Messaging when
 `nativeMessaging` is available and the host manifest is installed. Without the host, the

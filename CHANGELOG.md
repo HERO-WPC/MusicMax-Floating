@@ -30,6 +30,9 @@ MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的�
   标题、前后句、进度、底部信息和按钮。关闭极简后恢复完整卡片，`floatingOpacity`、
   字号和“显示前后句”只作用于完整卡片。
 - 原生窗口可以手动缩小到 160×44；大小和位置写入 `window.json`，下次打开自动恢复。
+- 修复原生悬浮窗冷启动稍慢时只打开浏览器悬浮窗的问题：host 首次启动实测约 7.6 秒，
+  原来 5 秒的等待会在窗口就绪前断开连接。现在最多等待 20 秒；若仍超时，页面会提示再按一次
+  P 打开浏览器悬浮窗。
 - Hyprland 0.57 会在窗口外侧画自己的 2px 边框、阴影和背景模糊，仅靠网页 CSS 无法
   去掉。要得到真正只剩歌词的窗口，需要给 `Musicmax-floating` 加一条窗口规则
   （`border_size = 0`、`no_shadow = true`、`no_blur = true`）；仓库不会自动改用户的
@@ -38,7 +41,7 @@ MusicMax Floating 0.1.0 是基于上游 MusicMax 3.7.0（commit `b254faa`）的�
   `lyrics-state.js` 的显示行，避免两套当前行/译文逻辑。
 - 面板不透明度改用新键 `floatingOpacity`（默认 78，旧 `pipOpacity` 不沿用），因为旧值
   是针对不透明浏览器窗口调的；新增原生桥、Tauri host 和安装脚本。
-- Node 测试 122 项通过；Edge 158 + Hyprland 的浏览器与原生窗口检查记录在
+- Node 测试 123 项通过；Edge 158 + Hyprland 的浏览器与原生窗口检查记录在
   `docs/browser-check.md`。
 
 ## Upstream MusicMax history

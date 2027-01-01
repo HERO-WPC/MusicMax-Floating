@@ -126,9 +126,17 @@
         // The native window is not opened by Document PiP, so no `onOpen` render runs.
         // Make sure it receives the current no-song/loading state too.
         render();
+        SGL.flash("正在启动原生悬浮窗…");
         const res = await native.toggle(pip.snapshot());
         if (res?.ok) return;
         log.warn("native", `native window unavailable: ${res?.reason || "unknown"}`);
+        if (res?.reason === "timeout") {
+          // The click's user activation is long gone after waiting for the host, so retrying
+          // Document PiP right now would only fail with a browser error. The native path is
+          // marked unavailable; the next P press opens the browser fallback.
+          SGL.flash("原生悬浮窗启动超时，请再按一次 P 打开浏览器悬浮窗。");
+          return;
+        }
       }
       if (!pip.supported) {
         SGL.flash("无法打开悬浮歌词：原生窗口不可用，当前浏览器也不支持 Document Picture-in-Picture。");

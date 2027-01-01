@@ -2,7 +2,10 @@
 // a time; the host process owns the Tauri window and exits when the port closes.
 
 const HOST = "com.musicmax.floating";
-const READY_TIMEOUT_MS = 5000;
+// The Tauri/WebKitGTK host can take several seconds to become ready after a cold start
+// (7.6 s measured here, 0.4–0.5 s once warm). The old 5 s limit disconnected that first
+// launch and sent the user to the browser fallback.
+const READY_TIMEOUT_MS = 20000;
 const ACTIONS = new Set(["tick", "press", "note", "settings"]);
 
 export function createNativeBridge({ log } = {}) {

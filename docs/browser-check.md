@@ -15,7 +15,7 @@ Date: 2027-01-02
 
 ### Node suite and packaging
 
-- `npm test`: **122 passed, 0 failed**.
+- `npm test`: **123 passed, 0 failed**.
 - `npm run package`: 42 files per archive; Chromium 85.4 KB, Firefox 85.5 KB.
 - Package contents checked by `tests/package.test.js`; the three removed modules
   (`ambient.js`, `sparkles.js`, `share.js`) are absent from the manifest.
@@ -114,7 +114,7 @@ Additional checks after the minimal-overlay change (same day):
   shadow or background blur. Before the rule, the same capture showed the 2px active border.
 - The Lua rule uses `border_size`; in this Hyprland 0.57.2 build the `no_border` rule field was
   rejected as unknown and is not used.
-- `npm test` still reported **122 passed, 0 failed**.
+- `npm test` still reported **123 passed, 0 failed**.
 
 <p align="center"><img src="native-minimal.png" alt="MusicMax minimal transparent native window" width="420"></p>
 

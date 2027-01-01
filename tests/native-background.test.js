@@ -48,3 +48,29 @@ test("native background: ready opens, actions are forwarded, an unexpected close
   assert.equal(bridge.isOpen(), false);
   assert.deepEqual(tabMessages.at(-1), { tabId: 7, message: { type: "nativeClosed" } });
 });
+
+test("native background: a cold start slower than five seconds still opens", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const port = fakePort();
+  port.sent = [];
+  globalThis.chrome = {
+    runtime: {
+      connectNative: () => port,
+      lastError: undefined,
+    },
+    tabs: {
+      sendMessage: async () => {},
+      onRemoved: { addListener: () => {} },
+    },
+  };
+  const { createNativeBridge } = await import("../background/native.js");
+  const bridge = createNativeBridge({ log: null });
+  const opening = bridge.toggle({ tab: { id: 7 } });
+
+  // The old 5 s timeout failed here instead of waiting for the WebKitGTK webview.
+  t.mock.timers.tick(7000);
+  port.message.forEach((fn) => fn({ type: "ready" }));
+
+  assert.deepEqual(await opening, { ok: true, action: "opened" });
+  assert.equal(bridge.isOpen(), true);
+});
