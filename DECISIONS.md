@@ -6,19 +6,24 @@ Newest first. Read before changing behavior. Format: what, why, rejected, affect
 Matching folds Traditional Chinese to Simplified with a single-character table generated
 from OpenCC's t2s data (`background/hanzi.js`). `scoreMatch` uses the folded title and
 artist, while `trackKey` keeps the existing unfolded text so saved lyrics, manual picks and
-colors stay reachable. LRCLIB's automatic title+artist search retries the folded query if the
-exact query returned no synced upload; manual free-text queries merge both variants. The
-mapping is used only to find and rank lyrics, never to rewrite the displayed lyric text or
-the stored cache key. `CACHE_SELECTION` is 3, so a plain LRCLIB result cached by the previous
-selection is checked once more.
+colors stay reachable. LRCLIB's automatic title+artist search and manual free-text search
+query both the original and folded variants when they differ, in parallel, and merge the
+results; if one variant fails, the other is still used, unless its result is empty (then the
+source reports an error so "not found" isn't cached while part of the source was down). The
+mapping is used only to find and rank lyrics, never to rewrite the displayed lyric text or the
+stored cache key.
+`CACHE_SELECTION` is 3, so a plain LRCLIB result cached by the previous selection is checked
+once more.
 Why: LRCLIB may list a synced upload only under one script. Spotify's "羅大佑 - 京城夜"
 matched nine plain uploads, while the synced upload is listed as "罗大佑"; the exact artist
 query could never see it. Matching alone would not fix it either, because that synced
 candidate had a lower artist score than the plain exact-name upload.
 Rejected: changing `norm`/`trackKey` (it would invalidate existing caches and manual picks);
 querying only the title (the LRCLIB title-only result page did not contain the synced
-upload); relying on LRCLIB to convert scripts; fuzzy artist overlap alone (it would not find
-the candidate and risks accepting a different artist); treating plain lyrics as timed.
+upload); skipping the folded query when the exact query had any synced result (a live or
+wrong-length synced upload would hide the correct studio upload); relying on LRCLIB to
+convert scripts; fuzzy artist overlap alone (it would not find the candidate and risks
+accepting a different artist); treating plain lyrics as timed.
 Affects: `background/hanzi.js`, `background/match.js`, `background/sources/lrclib.js`,
 `background/lookup.js`, `tests/match.test.js`, `tests/sources.test.js`,
 `tests/lookup.test.js`.

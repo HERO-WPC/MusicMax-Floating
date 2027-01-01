@@ -41,7 +41,7 @@ test("LRCLIB: a non-array response is treated as no results", async () => {
   assert.deepEqual(await lrclib.search({ q: "x" }), []);
 });
 
-test("LRCLIB: a plain exact search falls back to the Simplified artist", async () => {
+test("LRCLIB: searches the Simplified artist variant when it differs", async () => {
   const urls = [];
   const record = (id, artistName, synced) => ({
     id,
@@ -68,12 +68,12 @@ test("LRCLIB: a plain exact search falls back to the Simplified artist", async (
   );
   const list = await lrclib.search({ title: "京城夜", artist: "羅大佑" });
   assert.equal(urls.length, 2);
-  assert.ok(urls[1].includes("artist_name=罗大佑"));
+  assert.ok(urls.some((u) => u.includes("artist_name=罗大佑")));
   assert.deepEqual(list.map((c) => c.ref).sort(), [1, 2]);
   assert.equal(list.find((c) => c.ref === 2).synced, true);
 });
 
-test("LRCLIB: no fallback when the exact search already has synced lyrics", async () => {
+test("LRCLIB: queries both variants when the names differ, even if one has synced lyrics", async () => {
   let calls = 0;
   const lrclib = createLrclib(
     http({
@@ -95,9 +95,74 @@ test("LRCLIB: no fallback when the exact search already has synced lyrics", asyn
     }),
   );
   const list = await lrclib.search({ title: "愛人同志", artist: "羅大佑" });
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   assert.equal(list.length, 1);
   assert.equal(list[0].synced, true);
+});
+
+test("LRCLIB: does not repeat the query when the names need no folding", async () => {
+  let calls = 0;
+  const lrclib = createLrclib(
+    http({
+      "api/search": () => {
+        calls++;
+        return {
+          body: [
+            {
+              id: 1,
+              trackName: "Song",
+              artistName: "A",
+              duration: 200,
+              plainLyrics: "a\nb\nc",
+              syncedLyrics: "[00:01.00]a\n[00:02.00]b\n[00:03.00]c",
+            },
+          ],
+        };
+      },
+    }),
+  );
+  const list = await lrclib.search({ title: "Song", artist: "A" });
+  assert.equal(calls, 1);
+  assert.equal(list.length, 1);
+});
+
+test("LRCLIB: one failed query variant still keeps the other's results", async () => {
+  const lrclib = createLrclib(
+    http({
+      "api/search": (url) => {
+        const decoded = decodeURIComponent(url);
+        if (decoded.includes("artist_name=羅大佑")) return { status: 500, body: "busy" };
+        return {
+          body: [
+            {
+              id: 1,
+              trackName: "京城夜",
+              artistName: "罗大佑",
+              duration: 261,
+              plainLyrics: "a\nb\nc",
+              syncedLyrics: "",
+            },
+          ],
+        };
+      },
+    }),
+  );
+  const list = await lrclib.search({ title: "京城夜", artist: "羅大佑" });
+  assert.equal(list.length, 1);
+  assert.equal(list[0].artist, "罗大佑");
+});
+
+test("LRCLIB: a failed variant is an error when the surviving query is empty", async () => {
+  const lrclib = createLrclib(
+    http({
+      "api/search": (url) => {
+        const decoded = decodeURIComponent(url);
+        if (decoded.includes("artist_name=羅大佑")) return { status: 500, body: "busy" };
+        return { body: [] };
+      },
+    }),
+  );
+  await assert.rejects(lrclib.search({ title: "京城夜", artist: "羅大佑" }), /HTTP 500/);
 });
 
 test("LRCLIB: manual search also tries the Simplified query", async () => {

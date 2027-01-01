@@ -30,30 +30,37 @@ export function createLrclib(http) {
     });
   }
 
+  async function queryAll(queries) {
+    const settled = await Promise.allSettled(queries.map(fetchResults));
+    const lists = settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
+    const failed = settled.find((r) => r.status === "rejected");
+    if (!lists.length) throw failed.reason;
+    const candidates = merge(...lists);
+    // An empty answer from the surviving query must not hide a variant that was down:
+    // the lookup would otherwise remember "not found".
+    if (!candidates.length && failed) throw failed.reason;
+    return candidates;
+  }
+
   // Either a free-text query, or a precise title + artist search. LRCLIB does not convert
   // Traditional and Simplified Chinese, and a synced upload may only exist under one
   // script (for example 京城夜 is listed as 罗大佑 while Spotify has 羅大佑). Try the
-  // converted query as well, and keep the result that the ranker picks.
+  // converted query at the same time, and keep the result that the ranker picks.
   async function search({ q, title, artist }) {
     if (q) {
       const folded = toSimplified(q);
-      const lists = await Promise.all([
-        fetchResults({ q }),
-        folded === q ? null : fetchResults({ q: folded }),
-      ]);
-      return merge(...lists.filter(Boolean));
+      return queryAll(folded === q ? [{ q }] : [{ q }, { q: folded }]);
     }
 
     const titleText = title ?? "";
     const artistText = artist ?? "";
     const foldedTitle = toSimplified(titleText);
     const foldedArtist = toSimplified(artistText);
-    const first = await fetchResults({ track_name: titleText, artist_name: artistText });
-    if (first.some((c) => c.synced) || (foldedTitle === titleText && foldedArtist === artistText)) {
-      return first;
+    const queries = [{ track_name: titleText, artist_name: artistText }];
+    if (foldedTitle !== titleText || foldedArtist !== artistText) {
+      queries.push({ track_name: foldedTitle, artist_name: foldedArtist });
     }
-    const more = await fetchResults({ track_name: foldedTitle, artist_name: foldedArtist });
-    return merge(first, more);
+    return queryAll(queries);
   }
 
   async function fetchLyrics(c) {
