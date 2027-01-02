@@ -148,6 +148,17 @@ test("find: weak matches are rejected → not found", async () => {
   assert.equal(errors, 0);
 });
 
+test("find: a different song by the same artist at the same length is rejected", async () => {
+  // 罗大佑 - 新生代 used to pick the synced 野百合也有春天: artist (2) + duration (1) = 3.
+  const wrong = [{ source: "NetEase", ref: 1, title: "野百合也有春天", artist: "罗大佑", duration: 280 }];
+  const lookup = createLookup({
+    log: quietLog,
+    sources: [source("NetEase", { results: wrong })],
+  });
+  const { result } = await lookup.find({ title: "新生代", artists: ["羅大佑"], duration: 280 });
+  assert.equal(result.status, "notFound");
+});
+
 test("find: a match whose page has no lyrics (instrumental) → not found", async () => {
   const lookup = createLookup({ log: quietLog, sources: [source("Genius", { lyrics: null })] });
   assert.equal((await lookup.find(track)).result.status, "notFound");
@@ -237,10 +248,10 @@ test("optional sources: asked when LRCLIB has nothing or no timing, synced lyric
 
 test("cache usability rechecks non-timed results from older versions", () => {
   const plain = { status: "found", source: "LRCLIB", synced: false };
-  const now = cacheSelection("0.1.1");
+  const now = cacheSelection("0.1.2");
   const old = cacheSelection("0.1.0");
   assert.notEqual(now, old);
-  assert.ok(now.endsWith("/0.1.1") && now.startsWith(`${CACHE_SELECTION}/`));
+  assert.ok(now.endsWith("/0.1.2") && now.startsWith(`${CACHE_SELECTION}/`));
   assert.equal(cacheUsable({ result: plain }), false);
   assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION - 1 }), false);
   assert.equal(cacheUsable({ result: plain, selection: 2, extras: true }, { selection: now, extras: true }), false);
@@ -275,5 +286,40 @@ test("cache usability rechecks non-timed results from older versions", () => {
       { extras: false, selection: now },
     ),
     false
+  );
+});
+
+test("cache usability rejects a saved result for a different song", () => {
+  const saved = {
+    result: {
+      status: "found",
+      source: "NetEase",
+      synced: true,
+      title: "野百合也有春天",
+      artist: "罗大佑",
+      duration: 279.866,
+    },
+    extras: true,
+    selection: cacheSelection("0.1.2"),
+  };
+  const track = { title: "新生代", artists: ["羅大佑"], duration: 280 };
+  assert.equal(cacheUsable(saved, { extras: true, selection: cacheSelection("0.1.2"), track }), false);
+  // Without a playing track the old selection rules still apply.
+  assert.equal(cacheUsable(saved, { extras: true, selection: cacheSelection("0.1.2") }), true);
+  // The same result is usable once its title/artist match the track.
+  assert.equal(
+    cacheUsable(
+      { ...saved, result: { ...saved.result, title: "新生代" } },
+      { extras: true, selection: cacheSelection("0.1.2"), track },
+    ),
+    true,
+  );
+  // Hand-picked lyrics are always the user's choice.
+  assert.equal(
+    cacheUsable(
+      { ...saved, result: { ...saved.result, manual: true } },
+      { extras: true, selection: cacheSelection("0.1.2"), track },
+    ),
+    true,
   );
 });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanTitle, norm, scoreMatch, rank, trackKey, MIN_SCORE } from "../background/match.js";
+import { cleanTitle, norm, scoreMatch, rank, trackKey, matchesTrack, MIN_SCORE } from "../background/match.js";
 import { HANZI_PAIR_COUNT, toSimplified } from "../background/hanzi.js";
 
 test("cleanTitle strips version suffixes and features", () => {
@@ -59,6 +59,21 @@ test("scoreMatch: right song scores high", () => {
 test("scoreMatch: wrong artist or wrong song stays below the bar", () => {
   assert.ok(scoreMatch({ title: "Hercules", artist: "Lelo" }, want) < MIN_SCORE);
   assert.ok(scoreMatch({ title: "Catch a Kill", artist: "Summrs" }, want) < MIN_SCORE);
+});
+
+test("scoreMatch: an artist match and close duration can't pass without a matching title", () => {
+  // 新生代 by 罗大佑 was matched to 野百合也有春天: artist (2) + duration (1) = 3.
+  assert.ok(scoreMatch({ title: "野百合也有春天", artist: "罗大佑", duration: 279.866 }, { title: "新生代", artists: ["羅大佑"], duration: 280 }) < MIN_SCORE);
+  assert.ok(scoreMatch({ title: "Catch a Kill", artist: "Summrs", duration: 190 }, want) < MIN_SCORE);
+  // A cover with the right title but another artist must not pass either.
+  assert.ok(scoreMatch({ title: "Rino Hercules", artist: "Lelo", duration: 190 }, want) < MIN_SCORE);
+});
+
+test("matchesTrack requires the title and artist to match", () => {
+  assert.ok(matchesTrack({ title: "Rino Hercules", artist: "Summrs" }, want));
+  assert.ok(matchesTrack({ title: "Hercules", artist: "Summrs" }, want));
+  assert.ok(!matchesTrack({ title: "野百合也有春天", artist: "罗大佑", duration: 279.866 }, { title: "新生代", artists: ["羅大佑"], duration: 280 }));
+  assert.ok(!matchesTrack({ title: "Rino Hercules", artist: "Lelo" }, want));
 });
 
 test("scoreMatch: Genius translation pages and karaoke versions are pushed down", () => {

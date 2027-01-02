@@ -2,6 +2,22 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## Title and artist must both match; saved results are checked against the playing track
+`scoreMatch` only adds the close-duration bonus after both the title and the artist match,
+and automatic lookup rejects a best candidate that fails `matchesTrack()` (title and artist).
+`cacheUsable()` also verifies non-manual found results against the playing track before
+showing them. `CACHE_SELECTION` is 5 and the manifest version is 0.1.2.
+Why: 罗大佑 - 新生代 was shown 野百合也有春天 (a different song by the same artist). The
+winner scored exactly `MIN_SCORE` = 3 from artist (2) + duration (1), with no title match.
+The wrong synced NetEase result had been saved under the current version marker, so bumping
+the marker alone would not evict it; the displayed title/artist had to be validated too.
+Rejected: adding a rule for those two songs; requiring an exact title only (cleanTitle
+already strips versions/features and partial matches are intentional for uploads like
+"Song (Live)"); clearing every saved lyric (it would drop manual picks and good timed
+caches).
+Affects: `background/match.js`, `background/lookup.js`, `background/index.js`,
+`tests/match.test.js`, `tests/lookup.test.js`, README, CHANGELOG, CLAUDE.md.
+
 ## Cached results without timing belong to the loaded extension version
 The cache marker is now a combination of `CACHE_SELECTION` and
 `chrome.runtime.getManifest().version` (`cacheSelection(version)`). Plain and not-found

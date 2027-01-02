@@ -103,16 +103,16 @@ const inflight = new Map();
 // versions also saved them without asking). A "not found" or unsynced lyrics from LRCLIB
 // alone are tried again once Genius & NetEase are allowed, and a result without timing from
 // an older extension version/selection is rechecked.
-async function usable(hit) {
+async function usable(hit, track) {
   if (!hit) return false;
-  return cacheUsable(hit, { extras: await extraOn(), selection });
+  return cacheUsable(hit, { extras: await extraOn(), selection, track });
 }
 
 async function lookupTrack(track) {
   const key = trackKey(track);
   const t0 = Date.now();
   const hit = await cache.get(key);
-  if (await usable(hit)) {
+  if (await usable(hit, track)) {
     let color = hit.color;
     if (!color && track.cover) {
       color = await themeFor(track.cover);

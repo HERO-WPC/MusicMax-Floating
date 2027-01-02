@@ -36,20 +36,44 @@ export function trackKey(track) {
 const JUNK = /\b(karaoke|instrumental|tribute|8d audio|sped up|slowed|nightcore)\b/i;
 const LIVE = /\blive\b/i;
 
+function sameArtist(hitArtist, wantArtists) {
+  return !!(hitArtist && wantArtists.some((a) => hitArtist.includes(a) || a.includes(hitArtist)));
+}
+
+function titleScore(hitTitle, wantTitle) {
+  if (!hitTitle || !wantTitle) return 0;
+  if (hitTitle === wantTitle) return 2;
+  if (hitTitle.includes(wantTitle) || wantTitle.includes(hitTitle)) return 1;
+  return 0;
+}
+
+// Whether a source result is the song that's playing: title and artist must both match.
+// The duration bonus in scoreMatch only applies after that, so an artist match plus a
+// similar length can't pass MIN_SCORE with an unrelated song title.
+export function matchesTrack(hit, want) {
+  const hitTitle = matchNorm(cleanTitle(hit?.title));
+  const wantTitle = matchNorm(cleanTitle(want?.title));
+  const hitArtist = matchNorm(hit?.artist);
+  const wantArtists = (want?.artists || []).map(matchNorm).filter(Boolean);
+  return titleScore(hitTitle, wantTitle) > 0 && sameArtist(hitArtist, wantArtists);
+}
+
 // hit: {title, artist, duration?}  want: {title, artists[], duration?}
 export function scoreMatch(hit, want) {
   const wantTitle = matchNorm(cleanTitle(want.title));
   const hitTitle = matchNorm(cleanTitle(hit.title));
   const wantArtists = (want.artists || []).map(matchNorm).filter(Boolean);
   const hitArtist = matchNorm(hit.artist);
+  const artist = sameArtist(hitArtist, wantArtists);
+  const title = titleScore(hitTitle, wantTitle);
   let score = 0;
 
-  if (hitArtist && wantArtists.some((a) => hitArtist.includes(a) || a.includes(hitArtist))) score += 2;
+  if (artist) score += 2;
+  score += title;
 
-  if (hitTitle && hitTitle === wantTitle) score += 2;
-  else if (hitTitle && wantTitle && (hitTitle.includes(wantTitle) || wantTitle.includes(hitTitle))) score += 1;
-
-  if (hit.duration && want.duration) {
+  // Close duration is only evidence for the same recording; it must not let a different
+  // song by the same artist (or a cover with the same title) cross MIN_SCORE on its own.
+  if (artist && title && hit.duration && want.duration) {
     const diff = Math.abs(hit.duration - want.duration);
     if (diff <= 3) score += 1;
     else if (diff > 30) score -= 1;

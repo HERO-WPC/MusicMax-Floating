@@ -6,7 +6,7 @@
 // manual search when the user turns them on (see background/index.js).
 // Every step is written to `trace` so the log shows why a result was (or wasn't) picked.
 
-import { cleanTitle, rank, norm, matchNorm, MIN_SCORE } from "./match.js";
+import { cleanTitle, rank, norm, matchNorm, matchesTrack, MIN_SCORE } from "./match.js";
 import { unsync } from "./lrc.js";
 
 const SYNC_ORDER = ["LRCLIB", "NetEase"];
@@ -41,17 +41,20 @@ export function betterResult(first, more) {
 // Bump when the automatic ranking/selection logic changes in a way that can turn an old plain
 // result into a synced one (including matching or query folding). The cache marker also
 // includes the extension version, so releasing a new version rechecks non-synced results.
-export const CACHE_SELECTION = 4;
+export const CACHE_SELECTION = 5;
 
 export const cacheSelection = (version) => `${CACHE_SELECTION}/${version}`;
 
-// Whether a saved entry can be shown as-is. Hand-picked lyrics always win. A result without
-// timing saved under another version/selection may have missed a synced upload, so it is
-// rechecked. Results from optional sources need those sources to still be enabled.
-export function cacheUsable(hit, { extras = false, selection = CACHE_SELECTION } = {}) {
+// Whether a saved entry can be shown as-is. Hand-picked lyrics always win. Automatic results
+// are checked against the playing title/artist, so a wrong match saved by an older ranking
+// can't stay on screen even when its version marker is current. A result without timing
+// saved under another version/selection may have missed a synced upload, so it is rechecked.
+// Results from optional sources need those sources to still be enabled.
+export function cacheUsable(hit, { extras = false, selection = CACHE_SELECTION, track } = {}) {
   if (!hit) return false;
   const r = hit.result || {};
   if (r.manual) return true;
+  if (track && r.status === "found" && !matchesTrack(r, track)) return false;
   if (r.status === "found" && r.synced) {
     if (r.source === "LRCLIB") return true;
     return !!hit.extras && extras;
@@ -93,7 +96,7 @@ export function createLookup({ sources, log, now = Date.now }) {
       try {
         const ranked = rank(await src.search(src.autoQuery(query)), want);
         const best = ranked[0];
-        if (!best || best.score < MIN_SCORE) {
+        if (!best || best.score < MIN_SCORE || !matchesTrack(best, want)) {
           trace.push(
             `${src.name}: ${ranked.length} results, no match` +
               (best ? ` (best "${best.artist} - ${best.title}", score ${best.score})` : "") +

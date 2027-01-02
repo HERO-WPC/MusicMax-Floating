@@ -46,6 +46,10 @@ plain JavaScript with no build step; the optional native companion has its own R
   `background/hanzi.js` (OpenCC's t2s table). LRCLIB automatic lookups and manual queries
   try both the original and folded forms; `trackKey()` keeps the unfolded text so existing
   caches and manual picks remain valid.
+- Both title and artist must match for an automatic result (`matchesTrack()`); the close
+  duration bonus only applies after both match. Cached found results are checked against the
+  playing title/artist before being shown, so a wrong match saved by an older ranking is
+  re-queried; manual picks are exempt.
 - The user interface is Simplified Chinese. Provider ids stay in English internally; map
   them with `SGL.sourceName()` for display.
 - `content/main.js` runs code at load: declare `let`/`const` state near the top of the file, or startup can crash (a function can run before a variable declared lower down exists).
