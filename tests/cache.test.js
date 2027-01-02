@@ -25,7 +25,10 @@ function fakeStorage({ quotaBytes = Infinity } = {}) {
 }
 
 const DAY = 24 * 3600 * 1000;
-const found = (n = 1) => ({ result: { status: "found", source: "Genius", lines: [{ text: `line ${n}` }] } });
+const found = (n = 1) => ({ result: { status: "found", source: "Genius", synced: true, lines: [{ text: `line ${n}` }] } });
+const plain = () => ({
+  result: { status: "found", source: "LRCLIB", synced: false, lines: [{ text: "plain line" }] },
+});
 const notFound = () => ({ result: { status: "notFound" } });
 
 function setup(limits = {}) {
@@ -77,6 +80,19 @@ test("'not found' is retried after 3 days, found lyrics are kept", async () => {
   advance(2 * DAY);
   assert.equal(await cache.get("nf"), null);
   assert.ok(await cache.get("ok"));
+});
+
+test("plain lyrics are rechecked after 3 days, timed and hand-picked ones stay", async () => {
+  const { cache, advance } = setup();
+  await cache.put("plain", plain());
+  await cache.put("synced", found());
+  await cache.put("mine", { result: { ...plain().result, manual: true } }, { pinned: true });
+  advance(2 * DAY);
+  assert.ok(await cache.get("plain"));
+  advance(2 * DAY);
+  assert.equal(await cache.get("plain"), null);
+  assert.ok(await cache.get("synced"));
+  assert.ok(await cache.get("mine"));
 });
 
 test("hand-picked lyrics are never evicted or expired", async () => {

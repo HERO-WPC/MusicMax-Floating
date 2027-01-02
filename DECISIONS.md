@@ -2,6 +2,24 @@
 
 Newest first. Read before changing behavior. Format: what, why, rejected, affects.
 
+## Cached results without timing belong to the loaded extension version
+The cache marker is now a combination of `CACHE_SELECTION` and
+`chrome.runtime.getManifest().version` (`cacheSelection(version)`). Plain and not-found
+results are rechecked when that marker changes; synced LRCLIB results, synced optional-source
+results while those sources remain allowed, and manual picks stay usable. Found plain results
+also expire after 3 days so a newly uploaded timed version can be picked up without a code
+release. The worker logs its version and cache marker at startup, and the manifest version is
+0.1.1 so this reload is unambiguous.
+Why: the earlier selection marker was bumped only by hand. A later query change shipped
+without a marker bump, and the browser was also still running the older service worker;
+plain results could therefore stay cached for their full 90-day life and hide an already
+available timed upload. Linking the marker to the manifest version and expiring plain results
+makes cache invalidation automatic for releases and lets new timed uploads appear later.
+Rejected: asking users to clear the cache; relying only on a manually incremented
+`CACHE_SELECTION`; re-querying every song on every play; expiring synced or hand-picked lyrics.
+Affects: `background/lookup.js`, `background/index.js`, `background/cache.js`, `manifest.json`,
+`tests/lookup.test.js`, `tests/cache.test.js`, README and CHANGELOG.
+
 ## Traditional and Simplified Chinese share one lyric match
 Matching folds Traditional Chinese to Simplified with a single-character table generated
 from OpenCC's t2s data (`background/hanzi.js`). `scoreMatch` uses the folded title and

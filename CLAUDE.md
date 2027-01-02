@@ -38,8 +38,10 @@ plain JavaScript with no build step; the optional native companion has its own R
   intro-break row in another.
 - Automatic lookup fetches one candidate per source; `rank` prefers synced LRCLIB versions
   on equal scores and closer durations. Bump `CACHE_SELECTION` in `background/lookup.js` when
-  that selection logic changes, so old plain LRCLIB caches are rechecked once while manual
-  picks stay usable.
+  that selection logic changes. The cache marker (`cacheSelection(version)`) also includes
+  `manifest.json`'s version, and plain/not-found results also expire after 3 days; release
+  or bump the version when lookup behavior changes so cached results from the previous
+  algorithm are rechecked while synced lyrics and manual picks stay usable.
 - Title/artist matching folds Traditional Chinese to Simplified through
   `background/hanzi.js` (OpenCC's t2s table). LRCLIB automatic lookups and manual queries
   try both the original and folded forms; `trackKey()` keeps the unfolded text so existing

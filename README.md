@@ -6,7 +6,7 @@
 
 <p><b>为 Spotify Web 补全缺失歌词，并提供真正透明、无边框、始终置顶的悬浮歌词窗口。</b><br>
 基于 <a href="https://github.com/Allouche-Adam/MusicMax">Allouche-Adam/MusicMax</a> 的非商业精简分支。<br>
-版本 0.1.0 · 上游 MusicMax 3.7.0（commit <code>b254faa</code>）· 简体中文界面</p>
+版本 0.1.1 · 上游 MusicMax 3.7.0（commit <code>b254faa</code>）· 简体中文界面</p>
 
 <p><a href="https://github.com/HERO-WPC/MusicMax-Floating/actions/workflows/test.yml"><img src="https://github.com/HERO-WPC/MusicMax-Floating/actions/workflows/test.yml/badge.svg" alt="Tests"></a> · <a href="https://github.com/HERO-WPC/MusicMax-Floating">GitHub 仓库</a> · <a href="https://github.com/HERO-WPC/MusicMax-Floating/issues">问题反馈</a></p>
 
@@ -56,6 +56,10 @@ npm run package
 2. 点击 **加载已解压的扩展程序**，选择这个仓库目录。
 3. 刷新 [open.spotify.com](https://open.spotify.com)。
 
+修改扩展代码后，需要在 `edge://extensions` 对 MusicMax 点击一次 **重新加载**，再刷新 Spotify
+标签页；仅重启浏览器或刷新 Spotify 不一定会替换已注册的 Service Worker。重载后可在工具栏
+弹窗确认版本号（当前为 v0.1.1），后台调试日志也会记录启动版本和缓存版本。
+
 ### 启用原生悬浮窗（可选）
 
 只安装扩展时，按 `P` 打开的是浏览器 Document PiP。要使用透明无边框的原生窗口，需要额外构建并安装伴侣：
@@ -94,8 +98,8 @@ npm run native:install -- --extension-id <扩展 ID>
 
 `npm run package` 只生成扩展包，不含原生伴侣。它会生成：
 
-- `dist/musicmax-floating-0.1.0.zip`：Chromium
-- `dist/musicmax-floating-0.1.0-firefox.zip`：Firefox
+- `dist/musicmax-floating-0.1.1.zip`：Chromium
+- `dist/musicmax-floating-0.1.1-firefox.zip`：Firefox
 
 ## 使用
 

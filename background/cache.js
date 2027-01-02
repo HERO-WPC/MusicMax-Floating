@@ -3,6 +3,7 @@
 //   - at most 500 songs; when full, the least recently played go first (LRU)
 //   - a song not played for 90 days is forgotten
 //   - "not found" is only remembered for 3 days, then searched again (lyrics get added later)
+//   - found plain lyrics are rechecked after 3 days (a timed upload may appear later)
 //   - songs whose lyrics the user picked by hand are never dropped
 //
 // Each song is its own storage key ("lyr:<key>"); a small index ("lyrIndex") holds
@@ -12,6 +13,7 @@ export const LIMITS = {
   maxEntries: 500,
   maxIdleMs: 90 * 24 * 3600 * 1000,
   notFoundMs: 3 * 24 * 3600 * 1000,
+  plainMs: 3 * 24 * 3600 * 1000,
   touchEveryMs: 24 * 3600 * 1000, // only rewrite lastPlayed once a day
 };
 
@@ -35,7 +37,13 @@ export function createCache(storage, { now = Date.now, limits = LIMITS, log } = 
   function expired(entry, meta, t) {
     if (meta.pinned) return false;
     if (t - meta.lastPlayed > limits.maxIdleMs) return true;
-    return entry?.result?.status === "notFound" && t - entry.savedAt > limits.notFoundMs;
+    if (entry?.result?.status === "notFound" && t - entry.savedAt > limits.notFoundMs) return true;
+    return (
+      entry?.result?.status === "found" &&
+      !entry.result.synced &&
+      !entry.result.manual &&
+      t - entry.savedAt > limits.plainMs
+    );
   }
 
   async function trim(index) {

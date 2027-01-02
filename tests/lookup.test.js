@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createLookup, choose, timingMatches, describe, queryOverlap, dedupe, wantsBetterLyrics, betterResult, cacheUsable, CACHE_SELECTION } from "../background/lookup.js";
+import { createLookup, choose, timingMatches, describe, queryOverlap, dedupe, wantsBetterLyrics, betterResult, cacheUsable, cacheSelection, CACHE_SELECTION } from "../background/lookup.js";
 
 const track = { title: "Rino Hercules", artists: ["Summrs", "PlaqueBoyMax"], duration: 190 };
 const hit = (source, extra = {}) => ({ source, ref: 1, title: "Rino Hercules", artist: "Summrs", duration: 190, ...extra });
@@ -235,21 +235,45 @@ test("optional sources: asked when LRCLIB has nothing or no timing, synced lyric
   assert.equal(betterResult(error, none), error);
 });
 
-test("cache usability rechecks plain LRCLIB results saved before the current selection", () => {
+test("cache usability rechecks non-timed results from older versions", () => {
   const plain = { status: "found", source: "LRCLIB", synced: false };
+  const now = cacheSelection("0.1.1");
+  const old = cacheSelection("0.1.0");
+  assert.notEqual(now, old);
+  assert.ok(now.endsWith("/0.1.1") && now.startsWith(`${CACHE_SELECTION}/`));
   assert.equal(cacheUsable({ result: plain }), false);
   assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION - 1 }), false);
-  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION }, { extras: false }), true);
-  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION, extras: true }, { extras: true }), true);
-  assert.equal(cacheUsable({ result: plain, selection: CACHE_SELECTION, extras: false }, { extras: true }), false);
+  assert.equal(cacheUsable({ result: plain, selection: 2, extras: true }, { selection: now, extras: true }), false);
+  assert.equal(cacheUsable({ result: plain, selection: old }, { selection: now }), false);
+  assert.equal(cacheUsable({ result: plain, selection: now, extras: true }, { selection: now, extras: true }), true);
+  assert.equal(cacheUsable({ result: plain, selection: now, extras: true }, { selection: now, extras: false }), true);
+  assert.equal(cacheUsable({ result: plain, selection: now, extras: false }, { selection: now, extras: true }), false);
+  assert.equal(
+    cacheUsable({ result: { status: "notFound" }, selection: old }, { selection: now }),
+    false,
+  );
+  assert.equal(
+    cacheUsable({ result: { status: "notFound" }, selection: now }, { selection: now, extras: false }),
+    true,
+  );
   assert.equal(cacheUsable({ result: { ...plain, manual: true } }), true);
   assert.equal(cacheUsable({ result: { status: "found", source: "LRCLIB", synced: true } }), true);
   assert.equal(
-    cacheUsable({ result: { status: "found", source: "Genius", synced: false }, extras: true }, { extras: true }),
+    cacheUsable({ result: { status: "found", source: "NetEase", synced: true }, extras: true }, { extras: true }),
+    true,
+  );
+  assert.equal(
+    cacheUsable(
+      { result: { status: "found", source: "Genius", synced: false }, extras: true, selection: now },
+      { extras: true, selection: now },
+    ),
     true
   );
   assert.equal(
-    cacheUsable({ result: { status: "found", source: "Genius", synced: false }, extras: true }, { extras: false }),
+    cacheUsable(
+      { result: { status: "found", source: "Genius", synced: false }, extras: true, selection: now },
+      { extras: false, selection: now },
+    ),
     false
   );
 });

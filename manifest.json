@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MusicMax Floating – Spotify 悬浮歌词",
   "short_name": "MusicMax",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "基于 MusicMax 的非商业精简分支：Spotify 歌词、中文翻译与紧凑的悬浮歌词窗口。",
   "homepage_url": "https://github.com/HERO-WPC/MusicMax-Floating",
   "icons": {

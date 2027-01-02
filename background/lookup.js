@@ -39,19 +39,24 @@ export function betterResult(first, more) {
 }
 
 // Bump when the automatic ranking/selection logic changes in a way that can turn an old plain
-// LRCLIB result into a synced one (including matching or query folding). Cached plain results
-// without this version are rechecked once.
-export const CACHE_SELECTION = 3;
+// result into a synced one (including matching or query folding). The cache marker also
+// includes the extension version, so releasing a new version rechecks non-synced results.
+export const CACHE_SELECTION = 4;
 
-// Whether a saved entry can be shown as-is. Hand-picked lyrics always win. A plain LRCLIB
-// result saved before CACHE_SELECTION may have missed a synced upload, so it is rechecked once.
-// Other results need Genius/NetEase to be enabled when they came from those sources.
-export function cacheUsable(hit, { extras = false } = {}) {
+export const cacheSelection = (version) => `${CACHE_SELECTION}/${version}`;
+
+// Whether a saved entry can be shown as-is. Hand-picked lyrics always win. A result without
+// timing saved under another version/selection may have missed a synced upload, so it is
+// rechecked. Results from optional sources need those sources to still be enabled.
+export function cacheUsable(hit, { extras = false, selection = CACHE_SELECTION } = {}) {
   if (!hit) return false;
   const r = hit.result || {};
   if (r.manual) return true;
-  if (r.status === "found" && r.source === "LRCLIB" && r.synced) return true;
-  if (r.status === "found" && r.source === "LRCLIB" && hit.selection !== CACHE_SELECTION) return false;
+  if (r.status === "found" && r.synced) {
+    if (r.source === "LRCLIB") return true;
+    return !!hit.extras && extras;
+  }
+  if (hit.selection !== selection) return false;
   if (r.status === "found" && r.source === "LRCLIB") return !extras || !!hit.extras;
   if (r.status === "found") return !!hit.extras && extras;
   return !extras || !!hit.extras;
